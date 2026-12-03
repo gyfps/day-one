@@ -1,0 +1,45 @@
+name: Rebuild the dataset
+
+# Every day, add the tokens that have just turned 30+ days old, refit the model
+# and commit data/. The CoinGecko key lives in the COINGECKO_API_KEY secret and
+# never touches the repository.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: 'Megafilter pages per day of age (20 pools each)'
+        default: '2'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build data
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          COINGECKO_PLAN: pro
+          PAGES: ${{ github.event.inputs.pages || '2' }}
+        run: node scripts/build.mjs
+      - name: Test
+        run: node --test test/*.test.mjs
+      - name: Commit
+        run: |
+          git config user.name "day-one-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "data: daily rebuild $(date -u +%F)"
+          git push
