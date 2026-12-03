@@ -1,0 +1,435 @@
+import { features, predict, reasons, bucketOf, bucketLabel, fmtFeature, fmtUsd, FEATURES, HOUR, DAY } from './lib/dayone.js';
+
+/* ================================================================ setup */
+
+const $ = (s, el = document) => el.querySelector(s);
+const START = Date.UTC(2026, 11, 1); // puzzle #1
+const SITE = location.origin + location.pathname.replace(/index\.html$/, '');
+const GT = 'https://api.geckoterminal.com/api/v2'; // CoinGecko's keyless onchain API
+const JUP = 'https://lite-api.jup.ag';
+const RPC = 'https://solana-rpc.publicnode.com';
+const PER_DAY = 5;
+
+const store = {
+  read() { try { return JSON.parse(localStorage.getItem('dayone.v1')) || {}; } catch { return {}; } },
+  write(v) { try { localStorage.setItem('dayone.v1', JSON.stringify(v)); } catch { /* private mode */ } },
+};
+
+let DATA = null, MODEL = null, STATS = null;
+let game = null; // { day, practice, picks: [token], i, answers: [bool right], guesses: [bool lived] }
+
+const dayIndex = (t = Date.now()) => Math.floor((t - START) / DAY / 1000) + 1;
+
+async function loadData() {
+  const get = (f) => fetch(`data/${f}`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
+  [DATA, MODEL, STATS] = await Promise.all([get('cohort.json'), get('model.json'), get('stats.json')]);
+}
+
+/* ============================================================== puzzles */
+
+function rng(seed) { // mulberry32
+  let a = seed >>> 0;
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function shuffle(arr, r) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function pickFive(seed) {
+  const r = rng(seed * 2654435761);
+  const pool = DATA.tokens.filter((t) => t.image && t.c?.length === 24 && t.f.vol24 >= 5000);
+  const alive = shuffle(pool.filter((t) => t.alive), r);
+  const dead = shuffle(pool.filter((t) => !t.alive), r);
+  // Real survival is rare, so daily sets are mixed on purpose: 1 to 3 survivors.
+  const k = Math.min(alive.length, 1 + Math.floor(r() * 3));
+  return shuffle([...alive.slice(0, k), ...dead.slice(0, PER_DAY - k)], r);
+}
+
+/* ================================================================ intro */
+
+const els = {
+  intro: $('#intro'), start: $('#start'), meta: $('#puzzle-meta'), introNote: $('#intro-note'),
+  board: $('#board'), slots: $('#slots'), card: $('#card'), stamp: $('#stamp'),
+  img: $('#c-img'), sym: $('#c-sym'), sub: $('#c-sub'), count: $('#c-count'), svg: $('#c-svg'), cap: $('#c-chart-cap'), facts: $('#c-facts'),
+  answer: $('#answer'), lived: $('#say-lived'), died: $('#say-died'),
+  reveal: $('#reveal'), rVerdict: $('#r-verdict'), rThirty: $('#r-thirty'), rToday: $('#r-today'), rModel: $('#r-model'), rWhy: $('#r-why'), next: $('#next'), rLink: $('#r-link'),
+  done: $('#done'), dScore: $('#d-score'), dLine: $('#d-line'), dGrid: $('#d-grid'), share: $('#share'), tweet: $('#tweet'), practice: $('#practice'), dNext: $('#d-next'), dStreak: $('#d-streak'),
+};
+
+function renderIntro() {
+  const d = dayIndex();
+  const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  els.meta.textContent = `Puzzle ${d}, ${date}`;
+  const saved = store.read().days?.[d];
+  if (saved?.answers?.length === PER_DAY) {
+    els.start.textContent = 'See today’s result';
+  }
+  const n = STATS.n, alive = STATS.alive;
+  els.introNote.textContent = `Drawn from ${n.toLocaleString('en-US')} real graduations. Only ${Math.round((100 * alive) / n)}% of them were still alive at day 30.`;
+}
+
+els.start.addEventListener('click', () => startGame(dayIndex(), false));
+els.practice.addEventListener('click', () => startGame(Math.floor(Math.random() * 1e9), true));
+
+function startGame(seed, practice) {
+  const picks = pickFive(seed);
+  const saved = practice ? null : store.read().days?.[seed];
+  game = { day: seed, practice, picks, i: 0, answers: [], guesses: [] };
+  if (saved?.answers?.length === PER_DAY) { game.answers = saved.answers; game.guesses = saved.guesses; showDone(); return; }
+  if (saved?.answers?.length) { game.answers = saved.answers; game.guesses = saved.guesses; game.i = saved.answers.length; }
+  els.intro.hidden = true; els.done.hidden = true; els.board.hidden = false;
+  showCard();
+  els.board.scrollIntoView({ block: 'start' });
+}
+
+/* ================================================================= card */
+
+function renderSlots() {
+  els.slots.replaceChildren(...Array.from({ length: PER_DAY }, (_, i) => {
+    const li = document.createElement('li');
+    if (i < game.answers.length) li.className = game.answers[i] ? 'right' : 'wrong';
+    else if (i === game.i) li.className = 'now';
+    li.setAttribute('aria-label', i < game.answers.length ? `Token ${i + 1}: ${game.answers[i] ? 'right' : 'wrong'}` : `Token ${i + 1}`);
+    return li;
+  }));
+}
+
+function showCard() {
+  const t = game.picks[game.i];
+  renderSlots();
+  els.stamp.className = 'stamp'; els.stamp.textContent = '';
+  els.answer.hidden = false; els.reveal.hidden = true;
+  els.lived.disabled = els.died.disabled = false;
+
+  if (t.image) { els.img.src = t.image; els.img.hidden = false; } else els.img.hidden = true;
+  els.sym.textContent = '$' + t.symbol;
+  const grad = new Date(t.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  els.sub.textContent = `${t.name}. Graduated from pump.fun on ${grad}.`;
+  els.count.textContent = `${game.i + 1} of ${PER_DAY}`;
+  drawChart(t);
+
+  const f = t.f;
+  const socials = f.socials === null ? 'Unknown' : f.socials === 0 ? 'None' : `${f.socials} of 3`;
+  const auth = t.auth ? (t.auth[0] || t.auth[1] ? [t.auth[0] && 'can mint', t.auth[1] && 'can freeze'].filter(Boolean).join(', ') : 'Revoked') : 'Unknown';
+  const facts = [
+    ['Volume on day one', fmtUsd(f.vol24)],
+    ['Market cap after 24 hours', fmtUsd(f.mcap)],
+    ['Highest price, vs. opening', fmtFeature('peak', f.peak)],
+    ['Price after 24 hours, vs. its peak', fmtFeature('fromPeak', f.fromPeak)],
+    ['Volume in the first 2 hours', fmtFeature('early', f.early)],
+    ['Social links', socials],
+    ['Creator controls', auth],
+    ['Hours with no trades', String(f.quiet)],
+  ];
+  els.facts.replaceChildren(...facts.map(([k, v]) => {
+    const d = document.createElement('div');
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v;
+    d.append(dt, dd); return d;
+  }));
+  els.lived.focus({ preventScroll: true });
+}
+
+function drawChart(t) {
+  const W = 600, H = 236, top = 14, priceH = 140, volTop = 166, volH = 44, left = 8, right = 58;
+  const closes = t.c.map((k) => k[0] || null);
+  const vols = t.c.map((k) => k[1] || 0);
+  const open = t.o || closes.find(Boolean);
+  const rel = closes.map((c) => (c && open ? c / open : null));
+  const vals = [1, ...rel.filter(Boolean)];
+  const lo = Math.log(Math.min(...vals)), hi = Math.log(Math.max(...vals));
+  const span = hi - lo || 1;
+  const x = (i) => left + (i / 23) * (W - left - right);
+  const y = (v) => top + priceH - ((Math.log(v) - lo) / span) * priceH;
+  let d = '', area = '';
+  rel.forEach((v, i) => { if (v === null) return; d += (d ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); });
+  const firstI = rel.findIndex((v) => v !== null);
+  area = d + `L${x(23).toFixed(1)} ${top + priceH}L${x(firstI).toFixed(1)} ${top + priceH}Z`;
+  const vmax = Math.max(...vols, 1);
+  const bw = (W - left - right) / 24 - 3;
+  const bars = vols.map((v, i) => `<rect class="vol-bar" x="${(x(i) - bw / 2).toFixed(1)}" y="${(volTop + volH - (v / vmax) * volH).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, (v / vmax) * volH).toFixed(1)}" rx="2"/>`).join('');
+    const label = (v) => (v >= 10 ? Math.round(v) : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + '×';
+  els.svg.innerHTML = `
+    <line class="open-line" x1="${left}" x2="${W - right}" y1="${y(1)}" y2="${y(1)}"/>
+    <path class="price-area" d="${area}"/>
+    <path class="price-line" d="${d}"/>
+    <text class="axis-text" x="${W - right + 6}" y="${y(1) + 4}">1×</text>
+    ${rel[23] && Math.abs(y(rel[23]) - y(1)) > 16 ? `<text class="axis-text end-text" x="${W - right + 6}" y="${y(rel[23]) + 5}">${label(rel[23])}</text>` : ''}
+    ${bars}
+    <text class="axis-text" x="${left}" y="${H}">Hour 1</text>
+    <text class="axis-text" x="${W - right}" y="${H}" text-anchor="end">Hour 24</text>`;
+  const last = rel[23];
+  els.cap.textContent = `Price over its first 24 hours, as a multiple of the opening price (dashed line). Bars show trading volume each hour. It ended day one at ${last ? label(last) : 'an unknown price'}.`;
+}
+
+/* =============================================================== answer */
+
+els.lived.addEventListener('click', () => answer(true));
+els.died.addEventListener('click', () => answer(false));
+document.addEventListener('keydown', (e) => {
+  if (els.board.hidden || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input, textarea')) return;
+  if (!els.answer.hidden && (e.key === 'l' || e.key === 'L')) answer(true);
+  else if (!els.answer.hidden && (e.key === 'd' || e.key === 'D')) answer(false);
+  else if (!els.reveal.hidden && (e.key === 'Enter' || e.key === 'ArrowRight') && document.activeElement !== els.rLink) { e.preventDefault(); els.next.click(); }
+});
+
+function answer(saidLived) {
+  if (els.answer.hidden) return;
+  const t = game.picks[game.i];
+  const right = saidLived === t.alive;
+  game.answers.push(right); game.guesses.push(saidLived);
+  if (!game.practice) {
+    const s = store.read(); s.days = s.days || {};
+    s.days[game.day] = { answers: game.answers, guesses: game.guesses };
+    store.write(s);
+  }
+  els.lived.disabled = els.died.disabled = true;
+  els.stamp.textContent = t.alive ? 'LIVED' : 'DIED';
+  els.stamp.className = 'stamp ' + (t.alive ? 'lived' : 'died');
+  requestAnimationFrame(() => els.stamp.classList.add('on'));
+  renderSlots();
+  showReveal(t, right);
+}
+
+function showReveal(t, right) {
+  els.answer.hidden = true; els.reveal.hidden = false;
+  els.rVerdict.className = 'verdict ' + (right ? 'right' : 'wrong');
+  els.rVerdict.textContent = `${right ? 'Right.' : 'Not this time.'} ${t.alive ? 'It was still alive at day 30.' : 'It was dead by day 30.'}`;
+
+  const m = t.mult;
+  const multTxt = m === null || m === undefined ? 'an unknown price' : m >= 10 ? `${Math.round(m)}×` : m >= 1 ? `${m.toFixed(1)}×` : m >= 0.01 ? `${m.toFixed(2)}×` : 'less than 0.01×';
+  els.rThirty.textContent = t.why === 'no trades near day 30'
+    ? 'Around day 30 nobody was trading it at all.'
+    : `Around day 30 it traded at ${multTxt} its first-day close, with ${fmtUsd(t.vol30 || 0)} of volume a day.`;
+  els.rToday.textContent = 'Checking where it is today…';
+  today(t).then((s) => { if (game.picks[game.i] === t) els.rToday.textContent = s; });
+
+  const p = predict(t.f, MODEL);
+  els.rModel.textContent = `Our model, trained on ${MODEL.metrics.n.toLocaleString('en-US')} graduations, gave it a ${pct(p)} chance.`;
+  els.rWhy.replaceChildren(...reasons(t.f, MODEL, 3).map((r) => {
+    const li = document.createElement('li'); li.textContent = baseRateSentence(r.key, t.f[r.key]); return li;
+  }));
+  els.rLink.href = `https://www.geckoterminal.com/solana/pools/${t.pool}`;
+  els.rLink.textContent = 'See its chart on CoinGecko';
+  els.next.textContent = game.i === PER_DAY - 1 ? 'See my score' : 'Next token';
+  els.next.focus({ preventScroll: true });
+}
+
+els.next.addEventListener('click', () => {
+  if (game.i === PER_DAY - 1) { showDone(); return; }
+  game.i++; showCard();
+  els.card.scrollIntoView({ block: 'nearest' });
+});
+
+const pct = (p) => (p < 0.01 ? 'under 1%' : p > 0.99 ? 'over 99%' : Math.round(p * 100) + '%');
+
+function baseRateSentence(key, value) {
+  const fs = STATS.features[key];
+  const b = bucketOf(key, value);
+  if (!fs || b === null) return '';
+  const bucket = fs.buckets[b];
+  const rate = bucket.n ? bucket.alive / bucket.n : 0;
+  const overall = STATS.alive / STATS.n;
+  const label = FEATURES.find((x) => x[0] === key)[1];
+  const cmp = rate > overall * 1.25 ? 'better than' : rate < overall * 0.8 ? 'worse than' : 'about the same as';
+  return `${label}: ${key === 'socials' ? bucketLabel(key, b).toLowerCase() : fmtFeature(key, value)}. Graduations ${key === 'socials' ? 'with the same' : `in the same range (${bucketLabel(key, b)})`} lived ${Math.round(rate * 100)}% of the time, ${cmp} the ${Math.round(overall * 100)}% average (${bucket.n.toLocaleString('en-US')} tokens).`;
+}
+
+async function today(t) {
+  try {
+    const j = await fetch(`${GT}/networks/solana/tokens/${t.mint}`).then((r) => r.json());
+    const a = j?.data?.attributes;
+    if (!a) return 'CoinGecko has no live data for it today.';
+    const liq = Number(a.total_reserve_in_usd) || 0;
+    const price = Number(a.price_usd) || 0;
+    const close24 = t.c[23][0];
+    const mult = close24 && price ? price / close24 : null;
+    if (liq < 500) return `Today there is ${fmtUsd(liq)} of liquidity left. It is effectively gone.`;
+    return `Today it trades at ${mult === null ? 'an unknown multiple of' : (mult >= 1 ? mult.toFixed(1) : mult.toFixed(2)) + '×'} its first-day close, with ${fmtUsd(liq)} of liquidity (live from CoinGecko).`;
+  } catch { return 'Couldn’t reach CoinGecko for today’s price.'; }
+}
+
+/* ================================================================= done */
+
+function showDone() {
+  els.board.hidden = true; els.intro.hidden = true; els.done.hidden = false;
+  const score = game.answers.filter(Boolean).length;
+  const modelScore = game.picks.filter((t) => (predict(t.f, MODEL) >= MODEL.threshold) === t.alive).length;
+  els.dScore.textContent = `${score}/${PER_DAY}`;
+  const label = game.practice ? 'Practice round' : `Puzzle ${game.day}`;
+  els.dLine.textContent = `${label}. The model scored ${modelScore}/${PER_DAY} on the same tokens. ${score > modelScore ? 'You beat it.' : score === modelScore ? 'You tied it.' : 'It beat you this time.'}`;
+  const grid = game.answers.map((r) => (r ? '🟩' : '🟥')).join('');
+  els.dGrid.textContent = grid;
+  const text = `Day One ${game.practice ? '(practice)' : '#' + game.day} ${score}/${PER_DAY}\n${grid}\nCan you tell which Solana launches survive?`;
+  els.share.onclick = async () => {
+    try { await navigator.clipboard.writeText(`${text}\n${SITE}`); els.share.textContent = 'Copied'; }
+    catch { els.share.textContent = 'Select and copy the grid'; }
+    setTimeout(() => { els.share.textContent = 'Copy result'; }, 2000);
+  };
+  els.tweet.href = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SITE)}`;
+
+  if (!game.practice) {
+    const s = store.read();
+    const days = Object.keys(s.days || {}).map(Number).filter((d) => s.days[d].answers?.length === PER_DAY).sort((a, b) => a - b);
+    let streak = 0; for (let d = dayIndex(); days.includes(d); d--) streak++;
+    const avg = days.length ? days.reduce((sum, d) => sum + s.days[d].answers.filter(Boolean).length, 0) / days.length : 0;
+    els.dStreak.innerHTML = '';
+    for (const [k, v] of [['Days played', days.length], ['Streak', streak], ['Average score', avg.toFixed(1)]]) {
+      const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>';
+      d.firstChild.textContent = k; d.lastChild.textContent = v; els.dStreak.append(d);
+    }
+    const msLeft = (START + dayIndex() * DAY * 1000) - Date.now();
+    els.dNext.textContent = `New puzzle in ${Math.floor(msLeft / 3.6e6)} h ${Math.floor((msLeft % 3.6e6) / 6e4)} min.`;
+  } else { els.dStreak.innerHTML = ''; els.dNext.textContent = ''; }
+  els.done.scrollIntoView({ block: 'start' });
+}
+
+/* ================================================================= data */
+
+function renderData() {
+  const m = MODEL.metrics;
+  $('#data-summary').textContent = `${STATS.n.toLocaleString('en-US')} Solana tokens that graduated from pump.fun to PumpSwap, sampled evenly across every day from ${DATA.meta.window[1]} to ${DATA.meta.window[0]} days ago. ${STATS.alive.toLocaleString('en-US')} of them (${Math.round((100 * STATS.alive) / STATS.n)}%) were alive at day 30. The set is rebuilt every day from the CoinGecko API.`;
+  $('#data-model').textContent = `The model is a logistic regression on the nine day-one signals. Trained on the older 75% and tested on the newest 25%, it ranks survivors above dead tokens ${Math.round(m.testAuc * 100)}% of the time (AUC). Among the tokens it liked most, ${Math.round(m.topDecileAlive * 100)}% survived, against ${Math.round(m.baseRate * 100)}% overall. That is useful, and still wrong most of the time: day one is noisy.`;
+  const keys = MODEL.keys.map((k, i) => [k, Math.abs(MODEL.w[i])]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]);
+  $('#rates').replaceChildren(...keys.map((key) => {
+    const fs = STATS.features[key];
+    const box = document.createElement('div'); box.className = 'rate';
+    const h = document.createElement('p'); h.className = 'rate-title'; h.textContent = `${fs.label}: share still alive at day 30`;
+    const rows = document.createElement('div'); rows.className = 'rate-rows';
+    const maxRate = Math.max(...fs.buckets.map((b) => (b.n ? b.alive / b.n : 0)), 0.01);
+    fs.buckets.forEach((b, i) => {
+      if (!b.n) return;
+      const rate = b.alive / b.n;
+      const row = document.createElement('div'); row.className = 'rate-row';
+      row.innerHTML = '<span></span><span class="rate-bar"><span class="rate-fill"></span></span><span class="rate-pct"></span>';
+      row.children[0].textContent = bucketLabel(key, i);
+      row.children[1].firstChild.style.width = (100 * rate / maxRate) + '%';
+      row.children[2].textContent = Math.round(rate * 100) + '%';
+      row.title = `${b.alive} of ${b.n} tokens`;
+      rows.append(row);
+    });
+    box.append(h, rows); return box;
+  }));
+}
+
+/* ========================================================== check a bag */
+
+const bag = { form: $('#bag-form'), addr: $('#bag-addr'), go: $('#bag-go'), connect: $('#bag-connect'), progress: $('#bag-progress'), error: $('#bag-error'), list: $('#bag-list'), tpl: $('#bag-tpl') };
+const isAddress = (s) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
+let lastCall = 0;
+async function gt(path) { // keyless CoinGecko onchain API: stay under 30 calls a minute
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const wait = lastCall + 2100 - Date.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    lastCall = Date.now();
+    const res = await fetch(GT + path);
+    if (res.status === 429) { await new Promise((r) => setTimeout(r, 4000 * (attempt + 1))); continue; }
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`CoinGecko returned ${res.status}.`);
+    return res.json();
+  }
+  throw new Error('CoinGecko is rate limiting this browser. Wait a minute and try again.');
+}
+
+bag.connect.addEventListener('click', async () => {
+  const p = window.phantom?.solana || window.solflare || window.backpack?.solana || (window.solana?.connect ? window.solana : null);
+  if (!p) { showBagError('No Solana wallet found in this browser. Paste an address instead.'); return; }
+  try { const r = await p.connect(); const pk = (r?.publicKey || p.publicKey)?.toString(); bag.addr.value = pk; checkBag(pk); }
+  catch { showBagError('The wallet did not connect. Paste an address instead.'); }
+});
+bag.form.addEventListener('submit', (e) => { e.preventDefault(); checkBag(bag.addr.value.trim()); });
+function showBagError(m) { bag.error.textContent = m; bag.error.hidden = false; }
+
+async function checkBag(addr) {
+  bag.error.hidden = true; bag.list.replaceChildren();
+  if (!isAddress(addr)) { showBagError('That isn’t a Solana address.'); return; }
+  bag.go.disabled = true; bag.progress.hidden = false;
+  const say = (m) => { bag.progress.textContent = m; };
+  try {
+    say('Reading the wallet…');
+    let mints = [];
+    const h = await fetch(`${JUP}/ultra/v1/holdings/${addr}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (h?.tokens && Object.keys(h.tokens).length) {
+      mints = Object.entries(h.tokens).filter(([m, a]) => m.endsWith('pump') && !a.some((x) => x.excludeFromNetWorth) && a.some((x) => Number(x.amount) > 0)).map(([m]) => m);
+      if (!mints.length) { say(''); showBagError('This wallet holds no pump.fun tokens. Day One only reads pump.fun graduates.'); return; }
+    } else mints = [addr]; // treat it as a token mint
+    mints = mints.slice(0, 8);
+    const results = [];
+    for (const [i, mint] of mints.entries()) {
+      say(`Reading day one for token ${i + 1} of ${mints.length}…`);
+      results.push(await readToken(mint).catch((e) => ({ mint, error: e.message })));
+      renderBag(results);
+    }
+    say(mints.length > 1 ? `Checked ${mints.length} pump.fun tokens.` : '');
+  } catch (e) { showBagError(e.message); }
+  finally { bag.go.disabled = false; if (!bag.progress.textContent) bag.progress.hidden = true; }
+}
+
+// Who still controls the token, read straight from its mint account on Solana.
+async function readMint(mint) {
+  try {
+    const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [mint, { encoding: 'jsonParsed' }] }) }).then((x) => x.json());
+    const info = r?.result?.value?.data?.parsed?.info;
+    return info ? { mintAuthority: !!info.mintAuthority, freezeAuthority: !!info.freezeAuthority } : null;
+  } catch { return null; }
+}
+
+async function readToken(mint) {
+  const pools = await gt(`/networks/solana/tokens/${mint}/pools?page=1&include=base_token`);
+  const inc = new Map((pools?.included || []).map((x) => [x.id, x.attributes]));
+  const ps = (pools?.data || []).filter((p) => p.relationships?.dex?.data?.id === 'pumpswap' && p.relationships?.base_token?.data?.id === `solana_${mint}`);
+  const base = inc.get(`solana_${mint}`) || {};
+  const out = { mint, symbol: base.symbol || mint.slice(0, 4), name: base.name, image: base.image_url !== 'missing.png' ? base.image_url : null };
+  if (!ps.length) return { ...out, status: 'not-graduated' };
+  const pool = ps.sort((a, b) => Date.parse(a.attributes.pool_created_at) - Date.parse(b.attributes.pool_created_at))[0];
+  const createdAt = pool.attributes.pool_created_at;
+  const age = (Date.now() - Date.parse(createdAt)) / DAY / 1000;
+  out.age = age;
+  if (age < 1) return { ...out, status: 'too-new' };
+  const t0 = Math.floor(Date.parse(createdAt) / 1000);
+  const [ohlcv, info, tok] = [
+    await gt(`/networks/solana/pools/${pool.attributes.address}/ohlcv/hour?aggregate=1&limit=30&currency=usd&token=base&before_timestamp=${t0 + 25 * HOUR}`),
+    await gt(`/networks/solana/tokens/${mint}/info`),
+    await gt(`/networks/solana/tokens/${mint}`),
+  ];
+  const list = (ohlcv?.data?.attributes?.ohlcv_list || []).map(([t, o, hi, l, c, v]) => ({ t, o, h: hi, l, c, v })).sort((a, b) => a.t - b.t);
+  const start = Math.floor(t0 / HOUR) * HOUR; let prev = list[0]?.o ?? null; const candles = [];
+  for (let i = 0; i < 24; i++) { const t = start + i * HOUR; const k = list.find((x) => x.t === t); if (k) { candles.push(k); prev = k.c; } else candles.push({ t, o: prev, h: prev, l: prev, c: prev, v: 0 }); }
+  const ia = info?.data?.attributes || {};
+  const f = features(candles, { twitter: !!ia.twitter_handle, telegram: !!ia.telegram_handle, website: !!(ia.websites || []).length }, Number(tok?.data?.attributes?.normalized_total_supply) || null);
+  const mintAcc = await readMint(mint);
+  return { ...out, status: age > 30 ? 'past' : 'young', f, p: predict(f, MODEL), liq: Number(tok?.data?.attributes?.total_reserve_in_usd) || 0, mintAcc };
+}
+
+function renderBag(results) {
+  bag.list.replaceChildren(...results.map((r) => {
+    const n = bag.tpl.content.firstElementChild.cloneNode(true);
+    const img = $('.bag-img', n); if (r.image) img.src = r.image; else img.style.visibility = 'hidden';
+    $('.bag-name', n).textContent = '$' + (r.symbol || '?') + (r.name ? ` (${r.name})` : '');
+    const odds = $('.bag-odds', n), s = $('.bag-sentence', n), why = $('.bag-why', n);
+    if (r.error) { s.textContent = r.error; odds.remove(); return n; }
+    if (r.status === 'not-graduated') { s.textContent = 'Still on the pump.fun bonding curve, or traded somewhere other than PumpSwap. Day One only reads graduates.'; odds.remove(); return n; }
+    if (r.status === 'too-new') { s.textContent = 'Graduated less than 24 hours ago. Its day one isn’t over yet; check back tomorrow.'; odds.remove(); return n; }
+    const ageTxt = `Graduated ${Math.floor(r.age)} day${Math.floor(r.age) === 1 ? '' : 's'} ago`;
+    if (r.status === 'past') s.textContent = `${ageTxt}, so it is already past day 30. On day one, the model would have given it ${pct(r.p)}. It has ${fmtUsd(r.liq)} of liquidity today.`;
+    else s.textContent = `${ageTxt}. Tokens that looked like this on their first day were alive at day 30 about ${pct(r.p)} of the time.`;
+    odds.innerHTML = `${Math.round(r.p * 100)}%<small>odds of day 30</small>`;
+    for (const x of reasons(r.f, MODEL, 2)) { const li = document.createElement('li'); li.textContent = baseRateSentence(x.key, r.f[x.key]); why.append(li); }
+    if (r.mintAcc) {
+      const li = document.createElement('li');
+      li.textContent = r.mintAcc.mintAuthority || r.mintAcc.freezeAuthority
+        ? `On Solana right now, its creator can still ${[r.mintAcc.mintAuthority && 'mint more', r.mintAcc.freezeAuthority && 'freeze your tokens'].filter(Boolean).join(' and ')}.`
+        : 'On Solana right now, mint and freeze authority are both revoked.';
+      why.append(li);
+    }
+    return n;
+  }));
+}
+
+/* ================================================================= boot */
+
+loadData().then(() => {
+  renderIntro(); renderData();
+  const q = new URLSearchParams(location.search);
+  if (q.get('check') && isAddress(q.get('check'))) { bag.addr.value = q.get('check'); checkBag(q.get('check')); }
+}).catch(() => {
+  els.introNote.textContent = 'The data didn’t load. Refresh the page to try again.';
+  els.start.disabled = true;
+});

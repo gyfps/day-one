@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google" content="notranslate">
+  <title>Day One: which Solana launches survive?</title>
+  <meta name="description" content="A daily game. Five real Solana tokens on their first day after graduating from pump.fun. Guess which ones were still alive 30 days later.">
+  <meta property="og:title" content="Day One: which Solana launches survive?">
+  <meta property="og:description" content="Five real tokens, their first 24 hours, one question: did it live? A daily game built on CoinGecko onchain data.">
+  <meta name="theme-color" content="#EAE6F5">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231B1530'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='900' font-size='15' text-anchor='middle' fill='%23EAE6F5'%3E1%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="./" aria-label="Day One, home"><span class="logo-mark" aria-hidden="true">1</span>Day One</a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="#play">Today’s puzzle</a>
+      <a href="#bag">Check your bag</a>
+      <a href="#data">The data</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="play" class="play" aria-labelledby="play-title">
+      <div class="intro" id="intro">
+        <h1 id="play-title" class="title">Every token looks alive on day one.</h1>
+        <p class="lede">Five real Solana tokens, shown exactly as they looked in the 24 hours after they graduated from pump.fun. For each one, guess whether it was still alive 30 days later.</p>
+        <p class="meta" id="puzzle-meta"></p>
+        <button class="btn btn-ink btn-big" id="start">Play today’s five</button>
+        <p class="small muted" id="intro-note"></p>
+      </div>
+
+      <div class="board" id="board" hidden>
+        <ol class="slots" id="slots" aria-label="Your answers so far"></ol>
+
+        <article class="card" id="card" aria-live="polite">
+          <header class="card-head">
+            <img class="card-img" id="c-img" alt="" width="56" height="56">
+            <div class="card-id">
+              <p class="card-sym" id="c-sym"></p>
+              <p class="card-sub" id="c-sub"></p>
+            </div>
+            <p class="card-count" id="c-count"></p>
+          </header>
+
+          <figure class="chart" id="c-chart">
+            <svg id="c-svg" viewBox="0 0 600 236" role="img" aria-labelledby="c-chart-cap"></svg>
+            <figcaption id="c-chart-cap" class="chart-cap"></figcaption>
+          </figure>
+
+          <dl class="facts" id="c-facts"></dl>
+
+          <div class="stamp" id="stamp" aria-hidden="true"></div>
+
+          <div class="answer" id="answer">
+            <p class="ask">Alive 30 days later?</p>
+            <div class="answer-row">
+              <button class="btn btn-lived" id="say-lived">It lived</button>
+              <button class="btn btn-died" id="say-died">It died</button>
+            </div>
+            <p class="small muted keys">Keyboard: L for lived, D for died.</p>
+          </div>
+
+          <div class="reveal" id="reveal" hidden>
+            <p class="verdict" id="r-verdict"></p>
+            <p class="r-line" id="r-thirty"></p>
+            <p class="r-line" id="r-today"></p>
+            <div class="why">
+              <p class="why-title" id="r-model"></p>
+              <ul class="why-list" id="r-why"></ul>
+            </div>
+            <div class="reveal-actions">
+              <button class="btn btn-ink" id="next">Next token</button>
+              <a class="linkish" id="r-link" target="_blank" rel="noopener">See it on CoinGecko</a>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="done" id="done" hidden>
+        <p class="done-score" id="d-score"></p>
+        <p class="done-line" id="d-line"></p>
+        <pre class="grid" id="d-grid" aria-label="Your results as a grid"></pre>
+        <div class="done-actions">
+          <button class="btn btn-ink" id="share">Copy result</button>
+          <a class="btn btn-line" id="tweet" target="_blank" rel="noopener">Post on X</a>
+          <button class="btn btn-line" id="practice">Practise with five more</button>
+        </div>
+        <p class="small muted" id="d-next"></p>
+        <dl class="streak" id="d-streak"></dl>
+      </div>
+    </section>
+
+    <section id="bag" class="bag" aria-labelledby="bag-title">
+      <h2 id="bag-title" class="h2">Check your bag</h2>
+      <p class="section-lede">Hold anything that graduated in the last 30 days? Day One reads its first 24 hours the same way and tells you how tokens that looked like it turned out.</p>
+      <form id="bag-form" class="bag-form" autocomplete="off" novalidate>
+        <label for="bag-addr" class="label">Solana wallet or token address</label>
+        <div class="bag-row">
+          <input id="bag-addr" spellcheck="false" placeholder="Paste a wallet or a token mint">
+          <button class="btn btn-ink" id="bag-go" type="submit">Check</button>
+        </div>
+        <p class="small muted">
+          Read-only, nothing to sign.
+          <button type="button" class="linkish" id="bag-connect">Use my connected wallet</button>
+        </p>
+      </form>
+      <p class="progress-text" id="bag-progress" hidden aria-live="polite"></p>
+      <p class="error" id="bag-error" role="alert" hidden></p>
+      <div class="bag-list" id="bag-list"></div>
+    </section>
+
+    <section id="data" class="data" aria-labelledby="data-title">
+      <h2 id="data-title" class="h2">The data behind the game</h2>
+      <div class="data-grid">
+        <div class="data-text">
+          <p id="data-summary"></p>
+          <p>A token counts as <strong>alive</strong> if, around day 30, it still traded at least $1,000 a day and its price had not fallen more than 90% below its first-day close. Everything shown on a card is something you could have seen in those first 24 hours.</p>
+          <p id="data-model"></p>
+        </div>
+        <div class="rates" id="rates"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>. Wallet balances by Jupiter. Token accounts read from Solana.</p>
+    <p class="muted">A learning game, not financial advice. Most new tokens die; that is the point.</p>
+  </footer>
+
+  <template id="bag-tpl">
+    <article class="bag-item">
+      <img class="bag-img" alt="" width="40" height="40">
+      <div class="bag-body">
+        <p class="bag-name"></p>
+        <p class="bag-sentence"></p>
+        <ul class="bag-why"></ul>
+      </div>
+      <p class="bag-odds"></p>
+    </article>
+  </template>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
