@@ -334,6 +334,39 @@ function showDone() {
   els.done.scrollIntoView({ block: 'start' });
 }
 
+/* ==================================================== new graduates */
+
+async function showFresh() {
+  const j = await loadRecent();
+  const now = Date.now();
+  const list = (j?.tokens || []).filter((t) => now - Date.parse(t.createdAt) < 48 * HOUR * 1000)
+    .map((t) => ({ ...t, p: predict(t.f, MODEL) })).sort((a, b) => b.p - a.p);
+  if (list.length < 5) return;
+  const base = STATS.alive / STATS.n, pct = (p) => Math.round(p * 100);
+  const below = list.filter((t) => t.p < base).length, best = list[0];
+  $('#fresh-sum').textContent = `${list.length} tokens finished their first day since this time yesterday. For ${below} of them, tokens with a day one like theirs survived less often than the ${pct(base)}% average. The best-looking, $${best.symbol}, gets ${pct(best.p)}%.`;
+  const row = (t) => {
+    const li = document.createElement('li'), a = document.createElement('a');
+    a.href = `https://www.geckoterminal.com/solana/pools/${t.pool}`; a.target = '_blank'; a.rel = 'noopener';
+    const hrs = Math.round((now - Date.parse(t.createdAt)) / HOUR / 1000);
+    const close = t.c[23], mult = t.now?.price && close ? t.now.price / close : null;
+    const nowTxt = mult ? `, now ${mult >= 10 ? Math.round(mult) : mult >= 1 ? mult.toFixed(1) : mult.toFixed(2)}× its day-one close` : '';
+    a.innerHTML = `<img alt=""><div style="min-width:0"><p class="f-sym"></p><p class="f-sub">Graduated ${hrs} h ago${nowTxt}</p></div>${spark({ ...t, c: t.c.map((x) => [x]) }, 96, 34, 2)}<span class="f-odds"><b class="${t.p >= 2 * base ? 'hi' : ''}">${pct(t.p)}%</b><small>alive at day 30</small></span>`;
+    if (t.image) $('img', a).src = t.image; else $('img', a).style.visibility = 'hidden';
+    $('.f-sym', a).textContent = '$' + t.symbol;
+    a.setAttribute('aria-label', `$${t.symbol}: ${pct(t.p)}% of similar tokens were alive at day 30. Opens its chart on GeckoTerminal.`);
+    li.append(a); return li;
+  };
+  const SHOW = 8, more = $('#fresh-more');
+  const draw = (all) => $('#fresh-list').replaceChildren(...(all ? list : list.slice(0, SHOW)).map(row));
+  draw(false);
+  more.hidden = list.length <= SHOW; more.textContent = `Show all ${list.length}`;
+  more.onclick = () => { draw(true); more.hidden = true; };
+  const at = new Date(j.meta.builtAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+  $('#fresh-note').textContent = `Odds from history, not advice. From the CoinGecko API, updated every 4 hours (last at ${at} UTC).`;
+  $('#fresh').hidden = false;
+}
+
 /* ======================================================== solana board */
 
 async function showBoard(day, score, grid) {
@@ -459,7 +492,9 @@ async function checkBag(addr) {
       mints = Object.entries(h.tokens).filter(([m, a]) => m.endsWith('pump') && !a.some((x) => x.excludeFromNetWorth) && a.some((x) => Number(x.amount) > 0)).map(([m]) => m);
       if (!mints.length) { say(''); showBagError('This wallet holds no pump.fun tokens. Day One only reads pump.fun graduates.'); return; }
     } else { say(''); showBagError('This wallet holds no tokens.'); return; }
-    mints = mints.slice(0, 8);
+    // Tokens the daily build has already scored come back instantly; read at most 8 others live.
+    const rec = await recentMap();
+    mints = [...mints.filter((m) => rec.has(m)).slice(0, 20), ...mints.filter((m) => !rec.has(m)).slice(0, 8)];
     const results = [];
     for (const [i, mint] of mints.entries()) {
       say(`Reading day one for token ${i + 1} of ${mints.length}…`);
@@ -481,7 +516,18 @@ async function readMint(mint) {
   } catch { return null; }
 }
 
+// Every graduation of the last 35 days, already read and scored by the GitHub Action.
+let recentP;
+const loadRecent = () => (recentP ||= fetch('data/recent.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+async function recentMap() { const j = await loadRecent(); return new Map((j?.tokens || []).map((t) => [t.mint, t])); }
+
 async function readToken(mint) {
+  const rec = (await recentMap()).get(mint);
+  if (rec) {
+    const age = (Date.now() - Date.parse(rec.createdAt)) / DAY / 1000;
+    const mintAcc = await readMint(mint).catch(() => null);
+    return { mint, symbol: rec.symbol, name: rec.name, image: rec.image, age, status: age > 30 ? 'past' : 'young', f: rec.f, p: predict(rec.f, MODEL), liq: rec.now?.liq ?? null, mintAcc };
+  }
   const pools = await gt(`/networks/solana/tokens/${mint}/pools?page=1&include=base_token`);
   const inc = new Map((pools?.included || []).map((x) => [x.id, x.attributes]));
   const ps = (pools?.data || []).filter((p) => p.relationships?.dex?.data?.id === 'pumpswap' && p.relationships?.base_token?.data?.id === `solana_${mint}`);
@@ -543,7 +589,7 @@ document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.ta
 /* ================================================================= boot */
 
 loadData().then(() => {
-  renderIntro(); renderData();
+  renderIntro(); renderData(); setTimeout(() => showFresh().catch(() => {}), 600);
   const q = new URLSearchParams(location.search);
   if (q.get('check') && isAddress(q.get('check'))) { bag.addr.value = q.get('check'); checkBag(q.get('check')); }
 }).catch(() => {

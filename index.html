@@ -22,6 +22,7 @@
     <a class="logo" href="./" aria-label="Day One, home"><span class="logo-mark" aria-hidden="true">1</span>Day One</a>
     <nav class="top-nav" aria-label="Sections">
       <a href="#play">Today’s puzzle</a>
+      <a href="#fresh">New graduates</a>
       <a href="#bag">Check your bag</a>
       <a href="#data">The data</a>
     </nav>
@@ -108,6 +109,21 @@
             <p class="small muted" id="b-note">One memo from your wallet, about 0.000005 SOL in fees. Scores are self-reported and public.</p>
           </div>
         </section>
+      </div>
+    </section>
+
+    <section id="fresh" class="fresh" aria-labelledby="fresh-title" hidden>
+      <div class="section-head">
+        <h2 id="fresh-title" class="h2">Yesterday’s graduates</h2>
+        <p class="section-lede">Every token that finished its first day since this time yesterday, with how often tokens that had the same kind of day one were still alive at day 30.</p>
+      </div>
+      <div class="fresh-main">
+        <p class="fresh-sum" id="fresh-sum"></p>
+        <ol class="fresh-list" id="fresh-list"></ol>
+        <p class="fresh-foot">
+          <button class="btn btn-line" id="fresh-more" hidden></button>
+          <span class="small muted" id="fresh-note"></span>
+        </p>
       </div>
     </section>
 

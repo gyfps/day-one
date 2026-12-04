@@ -13,6 +13,9 @@ on:
       pages:
         description: 'Megafilter pages per day of age (20 pools each)'
         default: '4'
+      only:
+        description: 'Type "recent" to skip the cohort rebuild'
+        default: ''
 
 permissions:
   contents: write
@@ -31,7 +34,7 @@ jobs:
         with:
           node-version: 20
       - name: Build data
-        if: github.event.schedule != '47 */4 * * *'
+        if: github.event.schedule != '47 */4 * * *' && github.event.inputs.only != 'recent'
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           COINGECKO_PLAN: pro

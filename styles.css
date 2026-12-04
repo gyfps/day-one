@@ -198,7 +198,28 @@ main { width: min(1120px, 100% - 32px); margin: 0 auto; }
 .chain-act p { margin: 0; flex: 1 1 16em; }
 
 /* ------------------------------------------------------------------ bag */
-.bag, .data { padding: 44px 0 52px; border-top: 2px solid var(--ink); }
+.bag, .data, .fresh { padding: 44px 0 52px; border-top: 2px solid var(--ink); }
+@media (min-width: 960px) {
+  .fresh:not([hidden]) { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 56px; align-items: start; }
+}
+.fresh-sum { margin: 0 0 14px; font-size: 18px; font-weight: 700; line-height: 1.4; max-width: 34em; }
+.fresh-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.fresh-list a {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) 96px 5.5em; gap: 12px; align-items: center;
+  background: var(--sheet); border-radius: 14px; padding: 10px 14px; color: inherit; text-decoration: none;
+}
+.fresh-list a:hover { box-shadow: 0 0 0 2px var(--ink); }
+.fresh-list a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.fresh-list img { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; background: var(--bg); }
+.fresh-list svg { width: 96px; height: 34px; display: block; }
+.f-sym { margin: 0; font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-sub { margin: 0; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-odds { text-align: right; line-height: 1.1; }
+.f-odds b { display: block; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; font-variation-settings: 'opsz' 48, 'wdth' 85; }
+.f-odds b.hi { color: var(--lived); }
+.f-odds small { font-size: 11px; color: var(--ink-2); }
+.fresh-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0; }
+@media (max-width: 480px) { .fresh-list a { grid-template-columns: 32px minmax(0, 1fr) 4.6em; } .fresh-list svg { display: none; } }
 @media (min-width: 960px) {
   .bag { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 56px; align-items: start; }
   .bag-main { max-width: 640px; }

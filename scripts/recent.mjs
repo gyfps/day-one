@@ -30,7 +30,9 @@ const known = new Set(tokens.map((t) => t.pool));
 const toDays = tokens.length ? 3 : KEEP_DAYS;
 const sampled = await samplePools(cg, { fromDays: 1, toDays, pages: PAGES, log });
 const fresh = sampled.filter((p) => !known.has(p.pool) && now - Date.parse(p.createdAt) >= 25 * HOUR * 1000);
-log(`recent on disk ${tokens.length}, sampled ${sampled.length}, new ${fresh.length}`);
+const young = sampled.filter((p) => now - Date.parse(p.createdAt) < 25 * HOUR * 1000).length;
+log(`recent on disk ${tokens.length}, sampled ${sampled.length}, new ${fresh.length}, day one not complete yet ${young}`);
+if (sampled.length) log(`sampled from ${sampled.at(-1).createdAt} to ${sampled[0].createdAt}`);
 
 const supply = await tokensMulti(cg, fresh.map((p) => p.mint));
 for (const p of fresh) {
