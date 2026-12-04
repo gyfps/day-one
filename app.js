@@ -339,19 +339,22 @@ function showDone() {
 async function showFresh() {
   const j = await loadRecent();
   const now = Date.now();
-  const list = (j?.tokens || []).filter((t) => now - Date.parse(t.createdAt) < 48 * HOUR * 1000)
-    .map((t) => ({ ...t, p: predict(t.f, MODEL) })).sort((a, b) => b.p - a.p);
+  const all = (j?.tokens || []).filter((t) => now - Date.parse(t.createdAt) < 48 * HOUR * 1000)
+    .map((t) => ({ ...t, p: predict(t.f, MODEL), mult: t.now?.price && t.c[23] ? t.now.price / t.c[23] : null }));
+  // A token already 90% below its day-one close has failed by Day One's own definition; don't rank it.
+  const gone = all.filter((t) => t.mult !== null && t.mult < 0.1);
+  const list = all.filter((t) => !gone.includes(t)).sort((a, b) => b.p - a.p);
   if (list.length < 5) return;
   const base = STATS.alive / STATS.n, pct = (p) => Math.round(p * 100);
   const below = list.filter((t) => t.p < base).length, best = list[0];
-  $('#fresh-sum').textContent = `${list.length} tokens finished their first day since this time yesterday. For ${below} of them, tokens with a day one like theirs survived less often than the ${pct(base)}% average. The best-looking, $${best.symbol}, gets ${pct(best.p)}%.`;
+  $('#fresh-sum').textContent = `${all.length} tokens finished their first day since this time yesterday. ${gone.length} of them have already lost 90% of their day-one price. Of the rest, ${below} had a day one like tokens that survived less often than the ${pct(base)}% average. The best-looking, $${best.symbol}, gets ${pct(best.p)}%.`;
   const row = (t) => {
     const li = document.createElement('li'), a = document.createElement('a');
     a.href = `https://www.geckoterminal.com/solana/pools/${t.pool}`; a.target = '_blank'; a.rel = 'noopener';
     const hrs = Math.round((now - Date.parse(t.createdAt)) / HOUR / 1000);
-    const close = t.c[23], mult = t.now?.price && close ? t.now.price / close : null;
-    const nowTxt = mult ? `, now ${mult >= 10 ? Math.round(mult) : mult >= 1 ? mult.toFixed(1) : mult.toFixed(2)}× its day-one close` : '';
-    a.innerHTML = `<img alt=""><div style="min-width:0"><p class="f-sym"></p><p class="f-sub">Graduated ${hrs} h ago${nowTxt}</p></div>${spark({ ...t, c: t.c.map((x) => [x]) }, 96, 34, 2)}<span class="f-odds"><b class="${t.p >= 2 * base ? 'hi' : ''}">${pct(t.p)}%</b><small>alive at day 30</small></span>`;
+    const mult = t.mult;
+    const nowTxt = mult ? `, now ${mult >= 10 ? Math.round(mult) : mult >= 1 ? mult.toFixed(1) : mult.toFixed(2)}×<span class="f-long"> its day-one close</span>` : '';
+    a.innerHTML = `<img alt=""><div style="min-width:0"><p class="f-sym"></p><p class="f-sub"><span class="f-long">Graduated </span>${hrs} h ago${nowTxt}</p></div>${spark({ ...t, c: t.c.map((x) => [x]) }, 96, 34, 2)}<span class="f-odds"><b class="${t.p >= 2 * base ? 'hi' : ''}">${pct(t.p)}%</b><small>alive at day 30</small></span>`;
     if (t.image) $('img', a).src = t.image; else $('img', a).style.visibility = 'hidden';
     $('.f-sym', a).textContent = '$' + t.symbol;
     a.setAttribute('aria-label', `$${t.symbol}: ${pct(t.p)}% of similar tokens were alive at day 30. Opens its chart on GeckoTerminal.`);

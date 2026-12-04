@@ -219,7 +219,8 @@ main { width: min(1120px, 100% - 32px); margin: 0 auto; }
 .f-odds b.hi { color: var(--lived); }
 .f-odds small { font-size: 11px; color: var(--ink-2); }
 .fresh-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0; }
-@media (max-width: 480px) { .fresh-list a { grid-template-columns: 32px minmax(0, 1fr) 4.6em; } .fresh-list svg { display: none; } }
+.f-odds small { white-space: nowrap; }
+@media (max-width: 480px) { .fresh-list a { grid-template-columns: 32px minmax(0, 1fr) auto; } .fresh-list svg, .f-long { display: none; } }
 @media (min-width: 960px) {
   .bag { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 56px; align-items: start; }
   .bag-main { max-width: 640px; }
