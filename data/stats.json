@@ -1,0 +1,289 @@
+{
+ "meta": {
+  "builtAt": "2026-12-04T00:49:13.125Z",
+  "window": [
+   35,
+   95
+  ],
+  "source": "CoinGecko API (onchain)",
+  "apiCalls": 10949
+ },
+ "n": 3552,
+ "alive": 222,
+ "features": {
+  "vol24": {
+   "label": "Day-one volume",
+   "edges": [
+    10000,
+    50000,
+    200000,
+    1000000
+   ],
+   "buckets": [
+    {
+     "n": 182,
+     "alive": 0
+    },
+    {
+     "n": 250,
+     "alive": 14
+    },
+    {
+     "n": 925,
+     "alive": 61
+    },
+    {
+     "n": 1315,
+     "alive": 74
+    },
+    {
+     "n": 880,
+     "alive": 73
+    }
+   ]
+  },
+  "early": {
+   "label": "Share of day-one volume in the first 2 hours",
+   "edges": [
+    0.3,
+    0.5,
+    0.7,
+    0.85
+   ],
+   "buckets": [
+    {
+     "n": 365,
+     "alive": 45
+    },
+    {
+     "n": 415,
+     "alive": 55
+    },
+    {
+     "n": 540,
+     "alive": 64
+    },
+    {
+     "n": 471,
+     "alive": 36
+    },
+    {
+     "n": 1761,
+     "alive": 22
+    }
+   ]
+  },
+  "peak": {
+   "label": "Peak, as a multiple of the opening price",
+   "edges": [
+    1.5,
+    2.5,
+    5,
+    10
+   ],
+   "buckets": [
+    {
+     "n": 738,
+     "alive": 27
+    },
+    {
+     "n": 807,
+     "alive": 41
+    },
+    {
+     "n": 746,
+     "alive": 46
+    },
+    {
+     "n": 525,
+     "alive": 41
+    },
+    {
+     "n": 736,
+     "alive": 67
+    }
+   ]
+  },
+  "fromPeak": {
+   "label": "Close after 24h, as a share of the peak",
+   "edges": [
+    0.15,
+    0.3,
+    0.5,
+    0.75
+   ],
+   "buckets": [
+    {
+     "n": 2638,
+     "alive": 61
+    },
+    {
+     "n": 304,
+     "alive": 48
+    },
+    {
+     "n": 217,
+     "alive": 47
+    },
+    {
+     "n": 167,
+     "alive": 36
+    },
+    {
+     "n": 226,
+     "alive": 30
+    }
+   ]
+  },
+  "net": {
+   "label": "Close after 24h vs. opening price",
+   "edges": [
+    0.5,
+    0.8,
+    1.2,
+    2
+   ],
+   "buckets": [
+    {
+     "n": 2579,
+     "alive": 51
+    },
+    {
+     "n": 176,
+     "alive": 28
+    },
+    {
+     "n": 158,
+     "alive": 23
+    },
+    {
+     "n": 196,
+     "alive": 36
+    },
+    {
+     "n": 443,
+     "alive": 84
+    }
+   ]
+  },
+  "fade": {
+   "label": "Volume in hours 13–24 vs. hours 1–12",
+   "edges": [
+    0.1,
+    0.25,
+    0.5,
+    1
+   ],
+   "buckets": [
+    {
+     "n": 2685,
+     "alive": 73
+    },
+    {
+     "n": 402,
+     "alive": 81
+    },
+    {
+     "n": 237,
+     "alive": 37
+    },
+    {
+     "n": 144,
+     "alive": 15
+    },
+    {
+     "n": 84,
+     "alive": 16
+    }
+   ]
+  },
+  "quiet": {
+   "label": "Hours with no trades",
+   "edges": [
+    0,
+    2,
+    5,
+    10
+   ],
+   "buckets": [
+    {
+     "n": 1666,
+     "alive": 194
+    },
+    {
+     "n": 351,
+     "alive": 13
+    },
+    {
+     "n": 365,
+     "alive": 5
+    },
+    {
+     "n": 410,
+     "alive": 5
+    },
+    {
+     "n": 760,
+     "alive": 5
+    }
+   ]
+  },
+  "mcap": {
+   "label": "Market cap after 24h",
+   "edges": [
+    100000,
+    300000,
+    1000000,
+    5000000
+   ],
+   "buckets": [
+    {
+     "n": 3133,
+     "alive": 147
+    },
+    {
+     "n": 168,
+     "alive": 46
+    },
+    {
+     "n": 102,
+     "alive": 18
+    },
+    {
+     "n": 64,
+     "alive": 9
+    },
+    {
+     "n": 85,
+     "alive": 2
+    }
+   ]
+  },
+  "socials": {
+   "label": "Social links (X, Telegram, website)",
+   "edges": [
+    0,
+    1,
+    2
+   ],
+   "buckets": [
+    {
+     "n": 549,
+     "alive": 23
+    },
+    {
+     "n": 712,
+     "alive": 39
+    },
+    {
+     "n": 2002,
+     "alive": 111
+    },
+    {
+     "n": 289,
+     "alive": 49
+    }
+   ]
+  }
+ }
+}
