@@ -1,0 +1,136 @@
+"""Records the demo video and the README screenshots from the live site.
+
+Runs in the GitHub Action `.github/workflows/demo.yml`:
+    python scripts/demo.py https://gyfps.github.io/day-one/ <token-mint-for-bag-demo>
+Writes docs/demo.mp4 (via ffmpeg) and docs/*.png.
+"""
+import asyncio, os, shutil, subprocess, sys
+from pathlib import Path
+from playwright.async_api import async_playwright
+
+SITE = sys.argv[1] if len(sys.argv) > 1 else 'https://gyfps.github.io/day-one/'
+BAG = sys.argv[2] if len(sys.argv) > 2 else ''
+OUT = Path('docs'); OUT.mkdir(exist_ok=True)
+RAW = Path('/tmp/dayone-video'); shutil.rmtree(RAW, ignore_errors=True); RAW.mkdir()
+
+CAPTION_JS = """
+(text) => {
+  let el = document.getElementById('demo-caption');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'demo-caption';
+    el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99999;max-width:900px;' +
+      'background:#1B1530;color:#FBFAFE;font:700 26px/1.3 "Bricolage Grotesque",system-ui,sans-serif;padding:16px 26px;' +
+      'border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.35);text-align:center;transition:opacity .25s';
+    document.body.appendChild(el);
+  }
+  el.style.opacity = text ? '1' : '0';
+  if (text) el.textContent = text;
+}
+"""
+
+TITLE_JS = """
+([big, small]) => {
+  let el = document.getElementById('demo-title');
+  if (!big) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'demo-title'; document.body.appendChild(el); }
+  el.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#EAE6F5;color:#1B1530;display:flex;flex-direction:column;' +
+    'align-items:center;justify-content:center;text-align:center;padding:60px;font-family:"Bricolage Grotesque",system-ui,sans-serif';
+  el.innerHTML = '<div style="font-weight:800;font-size:72px;line-height:1;letter-spacing:-0.03em;max-width:1000px"></div>' +
+    '<div style="margin-top:24px;font-size:28px;color:#5A5274;max-width:900px"></div>';
+  el.children[0].textContent = big; el.children[1].textContent = small || '';
+}
+"""
+
+
+async def main():
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        ctx = await browser.new_context(viewport={'width': 1280, 'height': 720}, device_scale_factor=1,
+                                        record_video_dir=str(RAW), record_video_size={'width': 1280, 'height': 720})
+        page = await ctx.new_page()
+        cap = lambda t: page.evaluate(CAPTION_JS, t)
+        title = lambda a, b='': page.evaluate(TITLE_JS, [a, b])
+        wait = page.wait_for_timeout
+
+        await page.goto(SITE, wait_until='networkidle')
+        await page.evaluate("localStorage.clear()")
+        await page.reload(wait_until='networkidle')
+        await wait(1500)
+
+        await title('Every Solana token looks alive on day one.', 'Day One: a daily game on real pump.fun graduations. Data by CoinGecko API.')
+        await wait(4500)
+        await title('')
+        await cap('Five real tokens a day, shown exactly as they looked in their first 24 hours')
+        await wait(4000)
+        await page.screenshot(path=str(OUT / 'home.png'))
+        await cap('Only a few percent of graduations are still alive 30 days later. Can you spot them?')
+        await wait(4000)
+
+        await page.click('#start'); await wait(800)
+        await page.evaluate("document.querySelector('#card').scrollIntoView({block:'start'})")
+        await cap('The day-one chart: price against the opening price, and volume every hour')
+        await page.hover('#c-chart'); await wait(4500)
+        await cap('Volume, market cap, how much traded in the first two hours, socials, mint and freeze authority')
+        await page.evaluate("window.scrollBy(0, 260)"); await wait(4500)
+        await page.screenshot(path=str(OUT / 'card.png'))
+        await cap('Your call: did it live?')
+        await wait(2500)
+
+        answers = ['#say-died', '#say-lived', '#say-died', '#say-died', '#say-lived']
+        for i, sel in enumerate(answers):
+            await page.click(sel); await wait(900)
+            if i == 0:
+                await cap('Stamped with the real outcome, from CoinGecko’s day-30 candles')
+                await page.evaluate("document.querySelector('#reveal').scrollIntoView({block:'center'})")
+                await wait(4000)
+                await cap('Where it trades today, live from CoinGecko, and what the data says about tokens like it')
+                await page.evaluate("document.querySelector('.why').scrollIntoView({block:'center'})")
+                await wait(5500)
+                await page.screenshot(path=str(OUT / 'reveal.png'))
+            else:
+                await cap(['', 'Each answer teaches one base rate', '', 'Built on every graduation CoinGecko indexed over two months'][i - 1] or None)
+                await wait(2600)
+            await page.click('#next'); await wait(900)
+            if i < 4:
+                await page.evaluate("document.querySelector('#card').scrollIntoView({block:'start'})"); await wait(1600)
+
+        await cap('Compare yourself with the model, keep a streak, share your grid')
+        await wait(4500)
+        await page.screenshot(path=str(OUT / 'done.png'))
+
+        if BAG:
+            await page.evaluate("document.querySelector('#bag').scrollIntoView({block:'start'})")
+            await cap('Check your bag: paste a wallet or a token, or connect Phantom')
+            await wait(2500)
+            await page.fill('#bag-addr', BAG); await wait(600)
+            await page.click('#bag-go')
+            await cap('Day One reads its first day and reads its mint account on Solana')
+            try:
+                await page.wait_for_selector('.bag-item', timeout=45000)
+            except Exception:
+                pass
+            await wait(2500)
+            await cap('Survival odds from tokens that looked the same, with the reasons')
+            await page.evaluate("document.querySelector('#bag-list').scrollIntoView({block:'center'})")
+            await wait(5500)
+            await page.screenshot(path=str(OUT / 'bag.png'))
+
+        await page.evaluate("document.querySelector('#data').scrollIntoView({block:'start'})")
+        await cap('The data: rebuilt every day by a GitHub Action from the CoinGecko API')
+        await wait(4500)
+        await page.evaluate("document.querySelector('#rates').scrollIntoView({block:'start'})")
+        await cap('Which day-one signals actually predict survival')
+        await wait(5000)
+        await page.screenshot(path=str(OUT / 'data.png'))
+        await cap(None)
+        await title('Day One', 'gyfps.github.io/day-one  ·  Data by CoinGecko API  ·  Built on Solana for the Long Tail hackathon')
+        await wait(4500)
+
+        video = page.video
+        await ctx.close(); await browser.close()
+        src = await video.path()
+    subprocess.run(['ffmpeg', '-y', '-i', src, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
+                    '-movflags', '+faststart', str(OUT / 'demo.mp4')], check=True)
+    print('wrote', OUT / 'demo.mp4')
+
+asyncio.run(main())
