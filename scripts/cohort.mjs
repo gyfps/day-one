@@ -39,7 +39,7 @@ export function makeCg({ key, plan = 'pro', fetchImpl = globalThis.fetch, rpm = 
 
 // One megafilter query per day-wide slice of pool age, `pages` pages each.
 // Sorting by creation time inside a 24h slice gives an even spread through the day.
-export async function samplePools(cg, { fromDays = 35, toDays = 95, pages = 2, dex = 'pumpswap', log = () => {} }) {
+export async function samplePools(cg, { fromDays = 35, toDays = 95, pages = 4, dex = 'pumpswap', log = () => {} }) {
   const pools = new Map();
   for (let d = fromDays; d < toDays; d++) {
     for (let page = 1; page <= pages; page++) {

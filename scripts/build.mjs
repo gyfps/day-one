@@ -21,7 +21,7 @@ if (!key) { console.error('Set COINGECKO_API_KEY (see .env.example).'); process.
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const cg = makeCg({ key, plan: env.COINGECKO_PLAN || 'pro', rpm: Number(env.RPM || 400), log });
-const FROM = Number(env.FROM_DAYS || 35), TO = Number(env.TO_DAYS || 95), PAGES = Number(env.PAGES || 2);
+const FROM = Number(env.FROM_DAYS || 35), TO = Number(env.TO_DAYS || 95), PAGES = Number(env.PAGES || 4);
 
 await mkdir(new URL('../data/', import.meta.url), { recursive: true });
 const path = (f) => new URL(`../data/${f}`, import.meta.url);

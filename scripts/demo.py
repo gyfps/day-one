@@ -4,7 +4,8 @@ Runs in the GitHub Action `.github/workflows/demo.yml`:
     python scripts/demo.py https://gyfps.github.io/day-one/ <token-mint-for-bag-demo>
 Writes docs/demo.mp4 (via ffmpeg) and docs/*.png.
 """
-import asyncio, os, shutil, subprocess, sys
+import asyncio
+import time, os, shutil, subprocess, sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 
@@ -48,6 +49,14 @@ async def main():
         ctx = await browser.new_context(viewport={'width': 1280, 'height': 720}, device_scale_factor=1,
                                         record_video_dir=str(RAW), record_video_size={'width': 1280, 'height': 720})
         page = await ctx.new_page()
+        t0 = time.monotonic()
+        cuts = []
+
+        async def shot(name):
+            # README screenshots without the video captions on top
+            await page.evaluate("document.querySelectorAll('#demo-caption,#demo-title').forEach(e => e.style.visibility = 'hidden')")
+            await page.screenshot(path=str(OUT / name))
+            await page.evaluate("document.querySelectorAll('#demo-caption,#demo-title').forEach(e => e.style.visibility = '')")
         cap = lambda t: page.evaluate(CAPTION_JS, t)
         title = lambda a, b='': page.evaluate(TITLE_JS, [a, b])
         wait = page.wait_for_timeout
@@ -62,7 +71,7 @@ async def main():
         await title('')
         await cap('Five real tokens a day, shown exactly as they looked in their first 24 hours')
         await wait(4000)
-        await page.screenshot(path=str(OUT / 'home.png'))
+        await shot('home.png')
         await cap('Only a few percent of graduations are still alive 30 days later. Can you spot them?')
         await wait(4000)
 
@@ -72,7 +81,7 @@ async def main():
         await page.hover('#c-chart'); await wait(4500)
         await cap('Volume, market cap, how much traded in the first two hours, socials, mint and freeze authority')
         await page.evaluate("window.scrollBy(0, 260)"); await wait(4500)
-        await page.screenshot(path=str(OUT / 'card.png'))
+        await shot('card.png')
         await cap('Your call: did it live?')
         await wait(2500)
 
@@ -86,7 +95,7 @@ async def main():
                 await cap('Where it trades today, live from CoinGecko, and what the data says about tokens like it')
                 await page.evaluate("document.querySelector('.why').scrollIntoView({block:'center'})")
                 await wait(5500)
-                await page.screenshot(path=str(OUT / 'reveal.png'))
+                await shot('reveal.png')
             else:
                 await cap(['', 'Each answer teaches one base rate', '', 'Built on every graduation CoinGecko indexed over two months'][i - 1] or None)
                 await wait(2600)
@@ -96,7 +105,7 @@ async def main():
 
         await cap('Compare yourself with the model, keep a streak, share your grid')
         await wait(4500)
-        await page.screenshot(path=str(OUT / 'done.png'))
+        await shot('done.png')
 
         if BAG:
             await page.evaluate("document.querySelector('#bag').scrollIntoView({block:'start'})")
@@ -105,15 +114,19 @@ async def main():
             await page.fill('#bag-addr', BAG); await wait(600)
             await page.click('#bag-go')
             await cap('Day One reads its first day and reads its mint account on Solana')
+            t_click = time.monotonic() - t0
             try:
-                await page.wait_for_selector('.bag-item', timeout=45000)
+                await page.wait_for_selector('.bag-item', timeout=90000)
             except Exception:
                 pass
+            t_done = time.monotonic() - t0
+            if t_done - t_click > 4:  # cut the wait for rate-limited API calls out of the video
+                cuts.append((t_click + 2.5, t_done - 0.5))
             await wait(2500)
             await cap('Survival odds from tokens that looked the same, with the reasons')
             await page.evaluate("document.querySelector('#bag-list').scrollIntoView({block:'center'})")
             await wait(5500)
-            await page.screenshot(path=str(OUT / 'bag.png'))
+            await shot('bag.png')
 
         await page.evaluate("document.querySelector('#data').scrollIntoView({block:'start'})")
         await cap('The data: rebuilt every day by a GitHub Action from the CoinGecko API')
@@ -121,7 +134,7 @@ async def main():
         await page.evaluate("document.querySelector('#rates').scrollIntoView({block:'start'})")
         await cap('Which day-one signals actually predict survival')
         await wait(5000)
-        await page.screenshot(path=str(OUT / 'data.png'))
+        await shot('data.png')
         await cap(None)
         await title('Day One', 'gyfps.github.io/day-one  ·  Data by CoinGecko API  ·  Built on Solana for the Long Tail hackathon')
         await wait(4500)
@@ -129,7 +142,9 @@ async def main():
         video = page.video
         await ctx.close(); await browser.close()
         src = await video.path()
-    subprocess.run(['ffmpeg', '-y', '-i', src, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
+    vf = ['-vf', "select='not(" + '+'.join(f'between(t,{a:.2f},{b:.2f})' for a, b in cuts) + ")',setpts=N/FRAME_RATE/TB"] if cuts else []
+    print('cuts', cuts)
+    subprocess.run(['ffmpeg', '-y', '-i', src, *vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
                     '-movflags', '+faststart', str(OUT / 'demo.mp4')], check=True)
     print('wrote', OUT / 'demo.mp4')
 
