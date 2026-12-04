@@ -100,7 +100,7 @@ async def main():
                 await wait(5500)
                 await shot('reveal.png', '#card')
             else:
-                await cap(['', 'Each answer teaches one base rate', '', 'Built on every graduation CoinGecko indexed over two months'][i - 1] or None)
+                await cap(['', 'Each answer teaches one base rate', '', 'Real outcomes, read from CoinGecko’s day-30 candles'][i - 1] or None)
                 await wait(2600)
             await page.click('#next'); await wait(900)
             if i < 4:
@@ -114,6 +114,13 @@ async def main():
         await cap('The daily board is read straight from Solana. No server, no database.')
         await wait(4500)
         await shot('done.png', '#done')
+
+        await page.evaluate("document.querySelector('#fresh').scrollIntoView({block:'start'})")
+        await cap('Yesterday’s graduates: every token that just finished its first day, scored')
+        await wait(5000)
+        await cap('Refreshed every four hours from the CoinGecko API. Most look like the ones that died.')
+        await page.evaluate("window.scrollBy(0, 220)"); await wait(4500)
+        await shot('fresh.png', '#fresh')
 
         if BAG:
             await page.evaluate("document.querySelector('#bag').scrollIntoView({block:'start'})")
@@ -140,7 +147,7 @@ async def main():
             await shot('bag.png', '#bag')
 
         await page.evaluate("document.querySelector('#data').scrollIntoView({block:'start'})")
-        await cap('Every graduation CoinGecko indexed, dead ones included, rebuilt every day')
+        await cap('Thousands of graduations, dead ones included, sampled with the megafilter endpoint')
         await wait(5000)
         await page.evaluate("document.querySelector('#rates').scrollIntoView({block:'start'})")
         await cap('Which day-one signals actually predict survival')

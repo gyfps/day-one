@@ -475,7 +475,14 @@ bag.connect.addEventListener('click', async () => {
   catch { showBagError('The wallet did not connect. Paste an address instead.'); }
 });
 const EXAMPLE = 'B34nXKzCgsJb9ChLuSHPRpXLE3WFSWyeT8Cqkzzmpump'; // a recent graduate, for anyone without a bag
-$('#bag-example').addEventListener('click', () => { bag.addr.value = EXAMPLE; checkBag(EXAMPLE); });
+$('#bag-example').addEventListener('click', async () => {
+  // Prefer a token that finished its first day yesterday; it is already scored, so the answer is instant.
+  const j = await loadRecent();
+  const now = Date.now();
+  const pick = (j?.tokens || []).filter((t) => now - Date.parse(t.createdAt) < 48 * HOUR * 1000 && t.now?.liq > 5000).sort((a, b) => b.f.vol24 - a.f.vol24)[0];
+  const mint = pick?.mint || EXAMPLE;
+  bag.addr.value = mint; checkBag(mint);
+});
 bag.form.addEventListener('submit', (e) => { e.preventDefault(); checkBag(bag.addr.value.trim()); });
 function showBagError(m) { bag.error.textContent = m; bag.error.hidden = false; }
 
