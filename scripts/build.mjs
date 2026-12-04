@@ -27,11 +27,14 @@ await mkdir(new URL('../data/', import.meta.url), { recursive: true });
 const path = (f) => new URL(`../data/${f}`, import.meta.url);
 let cohort = [];
 try { cohort = JSON.parse(await readFile(path('cohort.json'), 'utf8')).tokens; } catch { /* first run */ }
+// PumpSwap also lists pools for tokens that never came from pump.fun; pump.fun mints end in "pump".
+const isPumpFun = (mint) => mint.endsWith('pump');
+cohort = cohort.filter((t) => isPumpFun(t.mint));
 const known = new Set(cohort.map((t) => t.pool));
 log(`cohort on disk: ${cohort.length}`);
 
 const sampled = await samplePools(cg, { fromDays: FROM, toDays: TO, pages: PAGES, log });
-const fresh = sampled.filter((p) => !known.has(p.pool));
+const fresh = sampled.filter((p) => !known.has(p.pool) && isPumpFun(p.mint));
 log(`sampled ${sampled.length}, new ${fresh.length}`);
 
 const multi = await tokensMulti(cg, fresh.map((p) => p.mint));

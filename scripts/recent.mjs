@@ -1,6 +1,10 @@
 #!/usr/bin/env node
-// Builds data/recent.json: every pump.fun graduation of the last 35 days whose day one is complete,
-// scored with today's model. It powers "Yesterday's graduates" and makes Check your bag instant.
+// Builds data/recent.json: the last week of pump.fun graduations that traded at least $5k on day one, scored with
+// today's model. It powers "Yesterday's graduates" and makes Check your bag instant.
+//
+// Fresh PumpSwap pools arrive by the thousand each day (most are not pump.fun tokens), so this
+// pages through the megafilter newest-first over pools 25–48 hours old, keeps pump.fun mints
+// paired with SOL, and stops at the first pool it has already seen.
 //
 //   COINGECKO_API_KEY=CG-... node scripts/recent.mjs
 //
@@ -8,7 +12,7 @@
 // their current price and liquidity are refreshed (50 tokens per call).
 
 import { readFile, writeFile } from 'node:fs/promises';
-import { makeCg, samplePools, dayOneCandles, tokenInfo, tokensMulti } from './cohort.mjs';
+import { makeCg, dayOneCandles, tokenInfo, tokensMulti } from './cohort.mjs';
 import { features, predict, round, HOUR, DAY } from '../lib/dayone.js';
 
 const env = process.env;
@@ -16,32 +20,49 @@ const key = env.COINGECKO_API_KEY;
 if (!key) { console.error('Set COINGECKO_API_KEY (see .env.example).'); process.exit(1); }
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const cg = makeCg({ key, plan: env.COINGECKO_PLAN || 'pro', rpm: Number(env.RPM || 400), log });
-const KEEP_DAYS = 35, PAGES = Number(env.PAGES || 4);
+// A week of tokens that anyone actually traded keeps the file small enough to load in the page.
+const KEEP_DAYS = Number(env.KEEP_DAYS || 7), MIN_VOL = 5000;
 const path = (f) => new URL(`../data/${f}`, import.meta.url);
 
 const model = JSON.parse(await readFile(path('model.json'), 'utf8'));
 let tokens = [];
 try { tokens = JSON.parse(await readFile(path('recent.json'), 'utf8')).tokens; } catch { /* first run */ }
 const now = Date.now();
-tokens = tokens.filter((t) => now - Date.parse(t.createdAt) < KEEP_DAYS * DAY * 1000);
+tokens = tokens.filter((t) => now - Date.parse(t.createdAt) < KEEP_DAYS * DAY * 1000 && t.f.vol24 >= MIN_VOL);
 const known = new Set(tokens.map((t) => t.pool));
 
-// After the first run only the newest age slices can hold anything new.
-const toDays = tokens.length ? 3 : KEEP_DAYS;
-const sampled = await samplePools(cg, { fromDays: 1, toDays, pages: PAGES, log });
-const fresh = sampled.filter((p) => !known.has(p.pool) && now - Date.parse(p.createdAt) >= 25 * HOUR * 1000);
-const young = sampled.filter((p) => now - Date.parse(p.createdAt) < 25 * HOUR * 1000).length;
-log(`recent on disk ${tokens.length}, sampled ${sampled.length}, new ${fresh.length}, day one not complete yet ${young}`);
-if (sampled.length) log(`sampled from ${sampled.at(-1).createdAt} to ${sampled[0].createdAt}`);
+const MAX_PAGES = Number(env.MAX_PAGES || 250);
+const fresh = [];
+let pages = 0, seen = 0;
+for (let page = 1; page <= MAX_PAGES; page++) {
+  const q = new URLSearchParams({
+    networks: 'solana', dexes: 'pumpswap', include: 'base_token,quote_token', sort: 'pool_created_at_desc',
+    pool_created_hour_min: '25', pool_created_hour_max: '48', page: String(page),
+  });
+  const j = await cg.get(`/onchain/pools/megafilter?${q}`); pages++;
+  const inc = new Map((j?.included || []).map((x) => [x.id, x.attributes]));
+  let hitKnown = false;
+  for (const p of j?.data || []) {
+    const a = p.attributes; seen++;
+    if (known.has(a.address)) { hitKnown = true; continue; }
+    const base = inc.get(p.relationships?.base_token?.data?.id), quote = inc.get(p.relationships?.quote_token?.data?.id);
+    if (!base?.address?.endsWith('pump') || quote?.symbol !== 'SOL') continue;
+    fresh.push({ pool: a.address, mint: base.address, name: base.name, symbol: base.symbol, image: base.image_url, createdAt: a.pool_created_at });
+  }
+  if (hitKnown || !j?.data?.length || j.data.length < 20) break;
+}
+log(`recent on disk ${tokens.length}; ${pages} megafilter pages, ${seen} pools, ${fresh.length} new pump.fun graduations`);
+if (fresh.length) log(`new from ${fresh.at(-1).createdAt} to ${fresh[0].createdAt}`);
 
 const supply = await tokensMulti(cg, fresh.map((p) => p.mint));
 for (const p of fresh) {
   try {
     const candles = await dayOneCandles(cg, p.pool, p.createdAt);
     if (!candles) continue;
+    const vol = candles.reduce((s, k) => s + (k.v || 0), 0);
+    if (vol < MIN_VOL) continue;
     const info = await tokenInfo(cg, p.mint);
     const f = features(candles, info, supply.get(p.mint)?.supply);
-    if (!(f.vol24 > 0)) continue;
     tokens.push({
       pool: p.pool, mint: p.mint, name: p.name, symbol: p.symbol, image: p.image && p.image !== 'missing.png' ? p.image : null,
       createdAt: p.createdAt, f, auth: info ? [info.mintAuthority ? 1 : 0, info.freezeAuthority ? 1 : 0] : null,
