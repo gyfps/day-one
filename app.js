@@ -412,7 +412,7 @@ async function showBoard(day, score, grid) {
 
 function renderData() {
   const m = MODEL.metrics;
-  $('#data-summary').textContent = `${STATS.n.toLocaleString('en-US')} Solana tokens: every graduation from pump.fun to PumpSwap that CoinGecko indexed between ${DATA.meta.window[1]} and ${DATA.meta.window[0]} days before the first build, dead ones included. ${STATS.alive.toLocaleString('en-US')} of them (${Math.round((100 * STATS.alive) / STATS.n)}%) were alive at day 30. A GitHub Action adds each new day of graduations from the CoinGecko API as they turn 35 days old.`;
+  $('#data-summary').textContent = `${STATS.n.toLocaleString('en-US')} pump.fun graduations, sampled from CoinGecko’s onchain data by the day their PumpSwap pool opened (${DATA.meta.window[0]} to ${DATA.meta.window[1]} days before the first build), dead ones included. ${STATS.alive.toLocaleString('en-US')} of them (${Math.round((100 * STATS.alive) / STATS.n)}%) were alive at day 30. A GitHub Action adds each new day of graduations from the CoinGecko API as they turn 35 days old.`;
   $('#data-model').textContent = `The model is a logistic regression on the nine day-one signals. Trained on the older 75% and tested on the newest 25%, it ranks survivors above dead tokens ${Math.round(m.testAuc * 100)}% of the time (AUC). Among the tokens it liked most, ${Math.round(m.topDecileAlive * 100)}% survived, against ${Math.round(m.baseRate * 100)}% overall. That is useful, and still wrong most of the time: day one is noisy.`;
   const per100 = Math.round((100 * STATS.alive) / STATS.n);
   $('#waffle').replaceChildren(...Array.from({ length: 100 }, (_, i) => { const d = document.createElement('i'); if (i < per100) d.className = 'alive'; return d; }));
