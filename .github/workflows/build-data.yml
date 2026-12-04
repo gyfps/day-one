@@ -10,7 +10,7 @@ on:
     inputs:
       pages:
         description: 'Megafilter pages per day of age (20 pools each)'
-        default: '2'
+        default: '4'
 
 permissions:
   contents: write
@@ -32,7 +32,7 @@ jobs:
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           COINGECKO_PLAN: pro
-          PAGES: ${{ github.event.inputs.pages || '2' }}
+          PAGES: ${{ github.event.inputs.pages || '4' }}
         run: node scripts/build.mjs
       - name: Test
         run: node --test test/*.test.mjs
@@ -42,4 +42,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
           git diff --cached --quiet || git commit -m "data: daily rebuild $(date -u +%F)"
+          git pull --rebase origin main
           git push
