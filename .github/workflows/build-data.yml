@@ -1,11 +1,13 @@
 name: Rebuild the dataset
 
-# Every day, add the tokens that have just turned 30+ days old, refit the model
-# and commit data/. The CoinGecko key lives in the COINGECKO_API_KEY secret and
-# never touches the repository.
+# Once a day, add the tokens that have just turned 35 days old and refit the
+# model. Every four hours, add the newest graduations to data/recent.json and
+# refresh their prices. The CoinGecko key lives in the COINGECKO_API_KEY secret
+# and never touches the repository.
 on:
   schedule:
     - cron: '17 4 * * *'
+    - cron: '47 */4 * * *'
   workflow_dispatch:
     inputs:
       pages:
@@ -29,11 +31,17 @@ jobs:
         with:
           node-version: 20
       - name: Build data
+        if: github.event.schedule != '47 */4 * * *'
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           COINGECKO_PLAN: pro
           PAGES: ${{ github.event.inputs.pages || '4' }}
         run: node scripts/build.mjs
+      - name: Recent graduations
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          COINGECKO_PLAN: pro
+        run: node scripts/recent.mjs
       - name: Test
         run: node --test test/*.test.mjs
       - name: Commit
@@ -41,6 +49,6 @@ jobs:
           git config user.name "day-one-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
-          git diff --cached --quiet || git commit -m "data: daily rebuild $(date -u +%F)"
+          git diff --cached --quiet || git commit -m "data: rebuild $(date -u +'%F %H:%M')"
           git pull --rebase origin main
           git push
