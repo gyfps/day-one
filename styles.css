@@ -71,6 +71,8 @@ main { width: min(1120px, 100% - 32px); margin: 0 auto; }
   .mini { width: 210px; margin: -130px 0 0 -105px; padding: 13px; }
   .mini svg { margin: 8px 0 8px; }
   .mini-slot { min-width: 76px; height: 32px; font-size: 18px; }
+  .mini:nth-child(-n+2) { display: none; }
+  .mini-q { font-size: 12px; }
 }
 .title {
   margin: 0 0 16px; font-weight: 800; letter-spacing: -0.03em; line-height: 0.98;

@@ -34,9 +34,12 @@ function rng(seed) { // mulberry32
 }
 function shuffle(arr, r) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-function pickFive(seed) {
+function pickFive(seed, practice = false) {
   const r = rng(seed * 2654435761);
-  const pool = DATA.tokens.filter((t) => t.image && t.c?.length === 24 && t.f.vol24 >= 5000);
+  // The dataset grows every day. A daily puzzle only draws from tokens that were already in it
+  // before that day began, so everyone gets the same five all day, whenever the data rebuilds.
+  const cutoff = practice ? Infinity : START + (seed - 1) * DAY * 1000 - 36 * DAY * 1000;
+  const pool = DATA.tokens.filter((t) => t.image && t.c?.length === 24 && t.f.vol24 >= 5000 && Date.parse(t.createdAt) <= cutoff);
   const alive = shuffle(pool.filter((t) => t.alive), r);
   const dead = shuffle(pool.filter((t) => !t.alive), r);
   // Real survival is rare, so daily sets are mixed on purpose: 1 to 3 survivors.
@@ -99,7 +102,7 @@ els.start.addEventListener('click', () => startGame(dayIndex(), false));
 els.practice.addEventListener('click', () => startGame(Math.floor(Math.random() * 1e9), true));
 
 function startGame(seed, practice) {
-  const picks = pickFive(seed);
+  const picks = pickFive(seed, practice);
   const saved = practice ? null : store.read().days?.[seed];
   game = { day: seed, practice, picks, i: 0, answers: [], guesses: [] };
   if (saved?.answers?.length === PER_DAY) { game.answers = saved.answers; game.guesses = saved.guesses; showDone(); return; }

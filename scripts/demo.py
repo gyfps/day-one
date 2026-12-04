@@ -69,13 +69,13 @@ async def main():
         await page.reload(wait_until='networkidle')
         await wait(1500)
 
-        await title('Every Solana token looks alive on day one.', 'Day One: a daily game on real pump.fun graduations. Data by CoinGecko API.')
-        await wait(4500)
+        await title('94% of pump.fun graduations are dead 30 days later.', 'Most people learn that by losing money. Day One teaches it in two minutes a day.')
+        await wait(5000)
         await title('')
-        await cap('Five real tokens a day, shown exactly as they looked in their first 24 hours')
-        await wait(4000)
+        await cap('Day One: a daily game on real Solana tokens, built on CoinGecko onchain data')
+        await wait(4500)
         await shot('home.png')
-        await cap('Only a few percent of graduations are still alive 30 days later. Can you spot them?')
+        await cap('Five tokens a day, shown exactly as they looked in their first 24 hours')
         await wait(4000)
 
         await page.click('#start'); await wait(800)
@@ -106,16 +106,24 @@ async def main():
             if i < 4:
                 await page.evaluate("document.querySelector('#card').scrollIntoView({block:'start'})"); await wait(1600)
 
-        await cap('Compare yourself with the model, keep a streak, share your grid')
+        await cap('Your five, the real outcomes, and how you did against the model')
+        await wait(5000)
+        await page.evaluate("document.querySelector('#chain').scrollIntoView({block:'center'})")
+        await cap('Sign your score from your wallet: one memo on Solana')
+        await wait(4500)
+        await cap('The daily board is read straight from Solana. No server, no database.')
         await wait(4500)
         await shot('done.png', '#done')
 
         if BAG:
             await page.evaluate("document.querySelector('#bag').scrollIntoView({block:'start'})")
             await cap('Check your bag: paste a wallet or a token, or connect Phantom')
-            await wait(2500)
-            await page.fill('#bag-addr', BAG); await wait(600)
-            await page.click('#bag-go')
+            await wait(3000)
+            if BAG == 'example':
+                await page.click('#bag-example')
+            else:
+                await page.fill('#bag-addr', BAG); await wait(600)
+                await page.click('#bag-go')
             await cap('Day One reads its first day and reads its mint account on Solana')
             t_click = time.monotonic() - t0
             try:
@@ -132,18 +140,34 @@ async def main():
             await shot('bag.png', '#bag')
 
         await page.evaluate("document.querySelector('#data').scrollIntoView({block:'start'})")
-        await cap('The data: rebuilt every day by a GitHub Action from the CoinGecko API')
-        await wait(4500)
+        await cap('Every graduation CoinGecko indexed, dead ones included, rebuilt every day')
+        await wait(5000)
         await page.evaluate("document.querySelector('#rates').scrollIntoView({block:'start'})")
         await cap('Which day-one signals actually predict survival')
         await wait(5000)
         await shot('data.png', '#rates')
         await cap(None)
-        await title('Day One', 'gyfps.github.io/day-one  ·  Data by CoinGecko API  ·  Built on Solana for the Long Tail hackathon')
+        await title('Day One', 'Play it at gyfps.github.io/day-one. Data by CoinGecko API. Built on Solana.')
         await wait(4500)
 
         video = page.video
-        await ctx.close(); await browser.close()
+        await ctx.close()
+
+        # Share image and phone screenshots, without captions.
+        og = await browser.new_page(viewport={'width': 1200, 'height': 630})
+        await og.goto(SITE, wait_until='networkidle'); await og.wait_for_timeout(2500)
+        await og.evaluate("document.querySelector('.top').style.display='none'; document.querySelector('#intro').style.minHeight='630px'")
+        await og.screenshot(path=str(OUT / 'og.png')); await og.close()
+        phone = await browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        m = await phone.new_page()
+        await m.goto(SITE, wait_until='networkidle'); await m.wait_for_timeout(2500)
+        await m.screenshot(path=str(OUT / 'phone-home.png'))
+        await m.click('#start'); await m.wait_for_timeout(1200)
+        await m.screenshot(path=str(OUT / 'phone-card.png'))
+        await m.click('#say-died'); await m.wait_for_timeout(2500)
+        await m.evaluate("document.querySelector('#reveal').scrollIntoView({block:'end'})"); await m.wait_for_timeout(800)
+        await m.screenshot(path=str(OUT / 'phone-reveal.png'))
+        await phone.close(); await browser.close()
         src = await video.path()
     vf = ['-vf', "select='not(" + '+'.join(f'between(t,{a:.2f},{b:.2f})' for a, b in cuts) + ")',setpts=N/FRAME_RATE/TB"] if cuts else []
     print('cuts', cuts)
