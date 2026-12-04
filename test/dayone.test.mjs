@@ -27,8 +27,8 @@ test('outcome: alive needs volume and no 90% crash', () => {
 });
 
 test('buckets are inclusive on the upper edge', () => {
-  assert.equal(bucketOf('early', 0.3), 0);
-  assert.equal(bucketOf('early', 0.31), 1);
+  assert.equal(bucketOf('early', 0.5), 0);
+  assert.equal(bucketOf('early', 0.51), 1);
   assert.equal(bucketOf('early', 0.99), 4);
   assert.equal(bucketOf('early', null), null);
 });
