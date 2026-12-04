@@ -401,7 +401,9 @@ async function readToken(mint) {
   const pa = pool.attributes;
   const supply = Number(pa.fdv_usd) && Number(pa.base_token_price_usd) ? Number(pa.fdv_usd) / Number(pa.base_token_price_usd) : null;
   const liqNow = (pools?.data || []).reduce((s, p) => s + (Number(p.attributes.reserve_in_usd) || 0), 0);
-  const list = (ohlcv?.data?.attributes?.ohlcv_list || []).map(([t, o, hi, l, c, v]) => ({ t, o, h: hi, l, c, v })).sort((a, b) => a.t - b.t);
+  const list = (ohlcv?.data?.attributes?.ohlcv_list || []).map(([t, o, hi, l, c, v]) => ({ t, o, h: hi, l, c, v })).sort((a, b) => a.t - b.t)
+    .filter((x) => x.t >= Math.floor(t0 / HOUR) * HOUR && x.t < t0 + 24 * HOUR);
+  if (!list.some((x) => Number(x.v) > 0)) return { ...out, status: 'no-data' };
   const start = Math.floor(t0 / HOUR) * HOUR; let prev = list[0]?.o ?? null; const candles = [];
   for (let i = 0; i < 24; i++) { const t = start + i * HOUR; const k = list.find((x) => x.t === t); if (k) { candles.push(k); prev = k.c; } else candles.push({ t, o: prev, h: prev, l: prev, c: prev, v: 0 }); }
   const ia = info?.data?.attributes || {};
@@ -418,6 +420,7 @@ function renderBag(results) {
     const odds = $('.bag-odds', n), s = $('.bag-sentence', n), why = $('.bag-why', n);
     if (r.error) { s.textContent = r.error; odds.remove(); return n; }
     if (r.status === 'not-graduated') { s.textContent = 'Still on the pump.fun bonding curve, or traded somewhere other than PumpSwap. Day One only reads graduates.'; odds.remove(); return n; }
+    if (r.status === 'no-data') { s.textContent = 'CoinGecko has no trades for its first 24 hours, so Day One can’t read its day one.'; odds.remove(); return n; }
     if (r.status === 'too-new') { s.textContent = 'Graduated less than 24 hours ago. Its day one isn’t over yet; check back tomorrow.'; odds.remove(); return n; }
     const ageTxt = `Graduated ${Math.floor(r.age)} day${Math.floor(r.age) === 1 ? '' : 's'} ago`;
     if (r.status === 'past') s.textContent = `${ageTxt}, so it is already past day 30. On day one, the model would have given it ${pct(r.p)}. It has ${fmtUsd(r.liq)} of liquidity today.`;
