@@ -101,7 +101,7 @@ main { width: min(640px, 100% - 32px); margin: 0 auto; }
 
 /* The stamp is the one loud moment in the design. */
 .stamp {
-  position: absolute; top: 84px; right: 18px; z-index: 2; pointer-events: none;
+  position: absolute; top: 150px; left: 50%; margin-left: -80px; z-index: 2; pointer-events: none;
   padding: 6px 16px 4px; border: 5px solid currentColor; border-radius: 10px;
   font-weight: 800; font-size: 44px; letter-spacing: .02em; line-height: 1;
   font-variation-settings: 'opsz' 96, 'wdth' 75; transform: rotate(-9deg) scale(1); opacity: 0;
@@ -172,7 +172,7 @@ input:focus-visible { outline-offset: 0; border-color: var(--accent); }
   body { font-size: 16px; }
   .top-nav { gap: 14px; font-size: 14px; }
   .card { padding: 16px; border-radius: 16px; }
-  .stamp { font-size: 34px; top: 70px; }
+  .stamp { font-size: 34px; top: 120px; margin-left: -60px; }
   .facts dd { font-size: 17px; }
   .bag-row { flex-direction: column; }
 }
