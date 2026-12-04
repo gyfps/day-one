@@ -1,0 +1,24 @@
+name: Probe megafilter
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - env:
+          K: ${{ secrets.COINGECKO_API_KEY }}
+        run: |
+          node -e '
+          const q = async (mn, mx, extra="") => {
+            const u = `https://pro-api.coingecko.com/api/v3/onchain/pools/megafilter?networks=solana&dexes=pumpswap&sort=pool_created_at_desc&pool_created_hour_min=${mn}&pool_created_hour_max=${mx}&page=1${extra}`;
+            const j = await (await fetch(u, { headers: { "x-cg-pro-api-key": process.env.K } })).json();
+            const d = j.data || [];
+            console.log(mn, mx, extra, d.length, d[0]?.attributes.pool_created_at, d.at(-1)?.attributes.pool_created_at, JSON.stringify(j).slice(0, d.length ? 0 : 300));
+          };
+          (async () => { console.log(new Date().toISOString());
+            for (const [a,b] of [[0,24],[24,48],[48,72],[0,72],[1,30]]) await q(a,b);
+            await q(24,48,"&sort=pool_created_at_asc");
+            await q(0,48,"&h24_volume_usd_min=0");
+          })();'
