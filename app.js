@@ -63,7 +63,7 @@ function renderIntro() {
     els.start.textContent = 'See today’s result';
   }
   const n = STATS.n, alive = STATS.alive;
-  els.introNote.textContent = `Drawn from ${n.toLocaleString('en-US')} real graduations. Only ${Math.round((100 * alive) / n)}% of them were still alive at day 30.`;
+  els.introNote.textContent = `Drawn from ${n.toLocaleString('en-US')} real graduations, of which only ${Math.round((100 * alive) / n)}% were still alive at day 30. Every daily five has at least one survivor.`;
 }
 
 els.start.addEventListener('click', () => startGame(dayIndex(), false));
@@ -286,9 +286,14 @@ function showDone() {
 
 function renderData() {
   const m = MODEL.metrics;
-  $('#data-summary').textContent = `${STATS.n.toLocaleString('en-US')} Solana tokens that graduated from pump.fun to PumpSwap, sampled evenly across every day from ${DATA.meta.window[1]} to ${DATA.meta.window[0]} days ago. ${STATS.alive.toLocaleString('en-US')} of them (${Math.round((100 * STATS.alive) / STATS.n)}%) were alive at day 30. The set is rebuilt every day from the CoinGecko API.`;
+  $('#data-summary').textContent = `${STATS.n.toLocaleString('en-US')} Solana tokens: every graduation from pump.fun to PumpSwap that CoinGecko indexed between ${DATA.meta.window[1]} and ${DATA.meta.window[0]} days before the first build, dead ones included. ${STATS.alive.toLocaleString('en-US')} of them (${Math.round((100 * STATS.alive) / STATS.n)}%) were alive at day 30. A GitHub Action adds each new day of graduations from the CoinGecko API as they turn 35 days old.`;
   $('#data-model').textContent = `The model is a logistic regression on the nine day-one signals. Trained on the older 75% and tested on the newest 25%, it ranks survivors above dead tokens ${Math.round(m.testAuc * 100)}% of the time (AUC). Among the tokens it liked most, ${Math.round(m.topDecileAlive * 100)}% survived, against ${Math.round(m.baseRate * 100)}% overall. That is useful, and still wrong most of the time: day one is noisy.`;
-  const keys = MODEL.keys.map((k, i) => [k, Math.abs(MODEL.w[i])]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]);
+  // Show the signals whose buckets differ most in survival rate.
+  const spread = (key) => {
+    const rates = STATS.features[key].buckets.filter((b) => b.n >= 50).map((b) => b.alive / b.n);
+    return rates.length ? Math.max(...rates) - Math.min(...rates) : 0;
+  };
+  const keys = Object.keys(STATS.features).sort((a, b) => spread(b) - spread(a)).slice(0, 4);
   $('#rates').replaceChildren(...keys.map((key) => {
     const fs = STATS.features[key];
     const box = document.createElement('div'); box.className = 'rate';
