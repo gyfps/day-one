@@ -86,10 +86,20 @@ export function train(rows, vectorise) {
         testAccuracy: hits / testY.length,
         testAlwaysDead: testY.filter((v) => !v).length / testY.length,
         topDecileAlive: topDecile.filter((p) => p[1]).length / topDecile.length,
+        // Test tokens in five equal groups by score, least liked first: what the model said vs. what happened.
+        quintiles: quintiles(testScores, testY),
       },
     },
     stats: baseRates(sorted),
   };
+}
+
+export function quintiles(scores, y, k = 5) {
+  const rows = scores.map((s, i) => [s, y[i]]).sort((a, b) => a[0] - b[0]);
+  return Array.from({ length: k }, (_, q) => {
+    const g = rows.slice(Math.floor((q * rows.length) / k), Math.floor(((q + 1) * rows.length) / k));
+    return { n: g.length, predicted: g.reduce((t, r) => t + r[0], 0) / g.length, alive: g.filter((r) => r[1]).length / g.length };
+  });
 }
 
 export function baseRates(rows) {
