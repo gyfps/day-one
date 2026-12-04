@@ -52,10 +52,13 @@ async def main():
         t0 = time.monotonic()
         cuts = []
 
-        async def shot(name):
+        async def shot(name, sel=None):
             # README screenshots without the video captions on top
             await page.evaluate("document.querySelectorAll('#demo-caption,#demo-title').forEach(e => e.style.visibility = 'hidden')")
-            await page.screenshot(path=str(OUT / name))
+            if sel:
+                await page.locator(sel).first.screenshot(path=str(OUT / name))
+            else:
+                await page.screenshot(path=str(OUT / name))
             await page.evaluate("document.querySelectorAll('#demo-caption,#demo-title').forEach(e => e.style.visibility = '')")
         cap = lambda t: page.evaluate(CAPTION_JS, t)
         title = lambda a, b='': page.evaluate(TITLE_JS, [a, b])
@@ -81,7 +84,7 @@ async def main():
         await page.hover('#c-chart'); await wait(4500)
         await cap('Volume, market cap, how much traded in the first two hours, socials, mint and freeze authority')
         await page.evaluate("window.scrollBy(0, 260)"); await wait(4500)
-        await shot('card.png')
+        await shot('card.png', '#card')
         await cap('Your call: did it live?')
         await wait(2500)
 
@@ -95,7 +98,7 @@ async def main():
                 await cap('Where it trades today, live from CoinGecko, and what the data says about tokens like it')
                 await page.evaluate("document.querySelector('.why').scrollIntoView({block:'center'})")
                 await wait(5500)
-                await shot('reveal.png')
+                await shot('reveal.png', '#card')
             else:
                 await cap(['', 'Each answer teaches one base rate', '', 'Built on every graduation CoinGecko indexed over two months'][i - 1] or None)
                 await wait(2600)
@@ -105,7 +108,7 @@ async def main():
 
         await cap('Compare yourself with the model, keep a streak, share your grid')
         await wait(4500)
-        await shot('done.png')
+        await shot('done.png', '#done')
 
         if BAG:
             await page.evaluate("document.querySelector('#bag').scrollIntoView({block:'start'})")
@@ -126,7 +129,7 @@ async def main():
             await cap('Survival odds from tokens that looked the same, with the reasons')
             await page.evaluate("document.querySelector('#bag-list').scrollIntoView({block:'center'})")
             await wait(5500)
-            await shot('bag.png')
+            await shot('bag.png', '#bag')
 
         await page.evaluate("document.querySelector('#data').scrollIntoView({block:'start'})")
         await cap('The data: rebuilt every day by a GitHub Action from the CoinGecko API')
@@ -134,7 +137,7 @@ async def main():
         await page.evaluate("document.querySelector('#rates').scrollIntoView({block:'start'})")
         await cap('Which day-one signals actually predict survival')
         await wait(5000)
-        await shot('data.png')
+        await shot('data.png', '#rates')
         await cap(None)
         await title('Day One', 'gyfps.github.io/day-one  ·  Data by CoinGecko API  ·  Built on Solana for the Long Tail hackathon')
         await wait(4500)
