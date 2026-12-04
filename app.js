@@ -321,11 +321,13 @@ const bag = { form: $('#bag-form'), addr: $('#bag-addr'), go: $('#bag-go'), conn
 const isAddress = (s) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
 let lastCall = 0;
 async function gt(path) { // keyless CoinGecko onchain API: stay under 30 calls a minute
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const wait = lastCall + 2100 - Date.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     lastCall = Date.now();
-    const res = await fetch(GT + path);
-    if (res.status === 429) { await new Promise((r) => setTimeout(r, 4000 * (attempt + 1))); continue; }
+    let res;
+    // A rate-limited answer arrives without CORS headers, so the browser reports it as a network error.
+    try { res = await fetch(GT + path); } catch { await new Promise((r) => setTimeout(r, 6000 * (attempt + 1))); continue; }
+    if (res.status === 429) { await new Promise((r) => setTimeout(r, 6000 * (attempt + 1))); continue; }
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`CoinGecko returned ${res.status}.`);
     return res.json();
@@ -350,11 +352,14 @@ async function checkBag(addr) {
   try {
     say('Reading the wallet…');
     let mints = [];
-    const h = await fetch(`${JUP}/ultra/v1/holdings/${addr}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (h?.tokens && Object.keys(h.tokens).length) {
+    // A token mint and a wallet look the same; ask Solana which one this is.
+    const isMint = await readMint(addr);
+    const h = isMint ? null : await fetch(`${JUP}/ultra/v1/holdings/${addr}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (isMint) mints = [addr];
+    else if (h?.tokens && Object.keys(h.tokens).length) {
       mints = Object.entries(h.tokens).filter(([m, a]) => m.endsWith('pump') && !a.some((x) => x.excludeFromNetWorth) && a.some((x) => Number(x.amount) > 0)).map(([m]) => m);
       if (!mints.length) { say(''); showBagError('This wallet holds no pump.fun tokens. Day One only reads pump.fun graduates.'); return; }
-    } else mints = [addr]; // treat it as a token mint
+    } else { say(''); showBagError('This wallet holds no tokens.'); return; }
     mints = mints.slice(0, 8);
     const results = [];
     for (const [i, mint] of mints.entries()) {
@@ -371,8 +376,9 @@ async function checkBag(addr) {
 async function readMint(mint) {
   try {
     const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [mint, { encoding: 'jsonParsed' }] }) }).then((x) => x.json());
-    const info = r?.result?.value?.data?.parsed?.info;
-    return info ? { mintAuthority: !!info.mintAuthority, freezeAuthority: !!info.freezeAuthority } : null;
+    const parsed = r?.result?.value?.data?.parsed;
+    if (parsed?.type !== 'mint') return null;
+    return { mintAuthority: !!parsed.info.mintAuthority, freezeAuthority: !!parsed.info.freezeAuthority };
   } catch { return null; }
 }
 
@@ -389,25 +395,26 @@ async function readToken(mint) {
   out.age = age;
   if (age < 1) return { ...out, status: 'too-new' };
   const t0 = Math.floor(Date.parse(createdAt) / 1000);
-  const [ohlcv, info, tok] = [
-    await gt(`/networks/solana/pools/${pool.attributes.address}/ohlcv/hour?aggregate=1&limit=30&currency=usd&token=base&before_timestamp=${t0 + 25 * HOUR}`),
-    await gt(`/networks/solana/tokens/${mint}/info`),
-    await gt(`/networks/solana/tokens/${mint}`),
-  ];
+  const ohlcv = await gt(`/networks/solana/pools/${pool.attributes.address}/ohlcv/hour?aggregate=1&limit=30&currency=usd&token=base&before_timestamp=${t0 + 25 * HOUR}`);
+  const info = await gt(`/networks/solana/tokens/${mint}/info`);
+  // Supply from the pool's own numbers (FDV ÷ price) saves a call against the rate limit.
+  const pa = pool.attributes;
+  const supply = Number(pa.fdv_usd) && Number(pa.base_token_price_usd) ? Number(pa.fdv_usd) / Number(pa.base_token_price_usd) : null;
+  const liqNow = (pools?.data || []).reduce((s, p) => s + (Number(p.attributes.reserve_in_usd) || 0), 0);
   const list = (ohlcv?.data?.attributes?.ohlcv_list || []).map(([t, o, hi, l, c, v]) => ({ t, o, h: hi, l, c, v })).sort((a, b) => a.t - b.t);
   const start = Math.floor(t0 / HOUR) * HOUR; let prev = list[0]?.o ?? null; const candles = [];
   for (let i = 0; i < 24; i++) { const t = start + i * HOUR; const k = list.find((x) => x.t === t); if (k) { candles.push(k); prev = k.c; } else candles.push({ t, o: prev, h: prev, l: prev, c: prev, v: 0 }); }
   const ia = info?.data?.attributes || {};
-  const f = features(candles, { twitter: !!ia.twitter_handle, telegram: !!ia.telegram_handle, website: !!(ia.websites || []).length }, Number(tok?.data?.attributes?.normalized_total_supply) || null);
+  const f = features(candles, { twitter: !!ia.twitter_handle, telegram: !!ia.telegram_handle, website: !!(ia.websites || []).length }, supply);
   const mintAcc = await readMint(mint);
-  return { ...out, status: age > 30 ? 'past' : 'young', f, p: predict(f, MODEL), liq: Number(tok?.data?.attributes?.total_reserve_in_usd) || 0, mintAcc };
+  return { ...out, status: age > 30 ? 'past' : 'young', f, p: predict(f, MODEL), liq: liqNow, mintAcc };
 }
 
 function renderBag(results) {
   bag.list.replaceChildren(...results.map((r) => {
     const n = bag.tpl.content.firstElementChild.cloneNode(true);
     const img = $('.bag-img', n); if (r.image) img.src = r.image; else img.style.visibility = 'hidden';
-    $('.bag-name', n).textContent = '$' + (r.symbol || '?') + (r.name ? ` (${r.name})` : '');
+    $('.bag-name', n).textContent = r.symbol ? '$' + r.symbol + (r.name ? ` (${r.name})` : '') : `${r.mint.slice(0, 4)}…${r.mint.slice(-4)}`;
     const odds = $('.bag-odds', n), s = $('.bag-sentence', n), why = $('.bag-why', n);
     if (r.error) { s.textContent = r.error; odds.remove(); return n; }
     if (r.status === 'not-graduated') { s.textContent = 'Still on the pump.fun bonding curve, or traded somewhere other than PumpSwap. Day One only reads graduates.'; odds.remove(); return n; }
