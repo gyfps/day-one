@@ -1,75 +1,75 @@
 {
  "meta": {
-  "builtAt": "2026-12-04T00:49:13.125Z",
+  "builtAt": "2026-12-04T01:00:22.798Z",
   "window": [
    35,
    95
   ],
   "source": "CoinGecko API (onchain)",
-  "apiCalls": 10949
+  "apiCalls": 508
  },
- "n": 3552,
- "alive": 222,
+ "n": 3647,
+ "alive": 228,
  "features": {
   "vol24": {
    "label": "Day-one volume",
    "edges": [
-    10000,
-    50000,
-    200000,
+    20000,
+    100000,
+    300000,
     1000000
    ],
    "buckets": [
     {
-     "n": 182,
-     "alive": 0
+     "n": 240,
+     "alive": 6
     },
     {
-     "n": 250,
-     "alive": 14
+     "n": 607,
+     "alive": 37
     },
     {
-     "n": 925,
-     "alive": 61
+     "n": 883,
+     "alive": 50
     },
     {
-     "n": 1315,
-     "alive": 74
+     "n": 1009,
+     "alive": 59
     },
     {
-     "n": 880,
-     "alive": 73
+     "n": 908,
+     "alive": 76
     }
    ]
   },
   "early": {
    "label": "Share of day-one volume in the first 2 hours",
    "edges": [
-    0.3,
     0.5,
     0.7,
-    0.85
+    0.85,
+    0.95
    ],
    "buckets": [
     {
-     "n": 365,
-     "alive": 45
+     "n": 798,
+     "alive": 103
     },
     {
-     "n": 415,
-     "alive": 55
+     "n": 555,
+     "alive": 65
     },
     {
-     "n": 540,
-     "alive": 64
+     "n": 484,
+     "alive": 37
     },
     {
-     "n": 471,
-     "alive": 36
+     "n": 429,
+     "alive": 17
     },
     {
-     "n": 1761,
-     "alive": 22
+     "n": 1381,
+     "alive": 6
     }
    ]
   },
@@ -83,116 +83,116 @@
    ],
    "buckets": [
     {
-     "n": 738,
-     "alive": 27
+     "n": 756,
+     "alive": 28
     },
     {
-     "n": 807,
+     "n": 824,
      "alive": 41
     },
     {
-     "n": 746,
-     "alive": 46
+     "n": 770,
+     "alive": 47
     },
     {
-     "n": 525,
-     "alive": 41
+     "n": 537,
+     "alive": 43
     },
     {
-     "n": 736,
-     "alive": 67
+     "n": 760,
+     "alive": 69
     }
    ]
   },
   "fromPeak": {
    "label": "Close after 24h, as a share of the peak",
    "edges": [
+    0.05,
     0.15,
     0.3,
-    0.5,
-    0.75
+    0.6
    ],
    "buckets": [
     {
-     "n": 2638,
-     "alive": 61
+     "n": 1942,
+     "alive": 18
     },
     {
-     "n": 304,
-     "alive": 48
-    },
-    {
-     "n": 217,
+     "n": 772,
      "alive": 47
     },
     {
-     "n": 167,
-     "alive": 36
+     "n": 312,
+     "alive": 49
     },
     {
-     "n": 226,
-     "alive": 30
+     "n": 297,
+     "alive": 60
+    },
+    {
+     "n": 324,
+     "alive": 54
     }
    ]
   },
   "net": {
    "label": "Close after 24h vs. opening price",
    "edges": [
-    0.5,
-    0.8,
-    1.2,
-    2
+    0.1,
+    0.3,
+    0.7,
+    1.5
    ],
    "buckets": [
     {
-     "n": 2579,
-     "alive": 51
+     "n": 1896,
+     "alive": 8
     },
     {
-     "n": 176,
-     "alive": 28
+     "n": 528,
+     "alive": 20
     },
     {
-     "n": 158,
-     "alive": 23
+     "n": 359,
+     "alive": 46
     },
     {
-     "n": 196,
-     "alive": 36
+     "n": 293,
+     "alive": 47
     },
     {
-     "n": 443,
-     "alive": 84
+     "n": 571,
+     "alive": 107
     }
    ]
   },
   "fade": {
    "label": "Volume in hours 13–24 vs. hours 1–12",
    "edges": [
+    0.02,
     0.1,
-    0.25,
-    0.5,
+    0.3,
     1
    ],
    "buckets": [
     {
-     "n": 2685,
-     "alive": 73
+     "n": 2132,
+     "alive": 17
     },
     {
-     "n": 402,
-     "alive": 81
+     "n": 623,
+     "alive": 59
     },
     {
-     "n": 237,
+     "n": 492,
+     "alive": 99
+    },
+    {
+     "n": 315,
      "alive": 37
     },
     {
-     "n": 144,
-     "alive": 15
-    },
-    {
-     "n": 84,
+     "n": 85,
      "alive": 16
     }
    ]
@@ -207,23 +207,23 @@
    ],
    "buckets": [
     {
-     "n": 1666,
-     "alive": 194
+     "n": 1720,
+     "alive": 200
     },
     {
-     "n": 351,
+     "n": 366,
      "alive": 13
     },
     {
-     "n": 365,
+     "n": 370,
      "alive": 5
     },
     {
-     "n": 410,
+     "n": 421,
      "alive": 5
     },
     {
-     "n": 760,
+     "n": 770,
      "alive": 5
     }
    ]
@@ -231,31 +231,31 @@
   "mcap": {
    "label": "Market cap after 24h",
    "edges": [
+    10000,
+    30000,
     100000,
-    300000,
-    1000000,
-    5000000
+    300000
    ],
    "buckets": [
     {
-     "n": 3133,
-     "alive": 147
+     "n": 2344,
+     "alive": 22
     },
     {
-     "n": 168,
-     "alive": 46
+     "n": 485,
+     "alive": 54
     },
     {
-     "n": 102,
-     "alive": 18
+     "n": 386,
+     "alive": 75
     },
     {
-     "n": 64,
-     "alive": 9
+     "n": 175,
+     "alive": 48
     },
     {
-     "n": 85,
-     "alive": 2
+     "n": 257,
+     "alive": 29
     }
    ]
   },
@@ -268,20 +268,20 @@
    ],
    "buckets": [
     {
-     "n": 549,
-     "alive": 23
+     "n": 562,
+     "alive": 25
     },
     {
-     "n": 712,
-     "alive": 39
+     "n": 724,
+     "alive": 40
     },
     {
-     "n": 2002,
-     "alive": 111
+     "n": 2066,
+     "alive": 113
     },
     {
-     "n": 289,
-     "alive": 49
+     "n": 295,
+     "alive": 50
     }
    ]
   }
