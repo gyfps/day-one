@@ -174,5 +174,9 @@ async def main():
     subprocess.run(['ffmpeg', '-y', '-i', src, *vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
                     '-movflags', '+faststart', str(OUT / 'demo.mp4')], check=True)
     print('wrote', OUT / 'demo.mp4')
+    # The three phone screenshots side by side, for the README.
+    pad = 'pad=iw+40:ih:20:0:color=0xEAE6F5'
+    subprocess.run(['ffmpeg', '-y', *sum([['-i', str(OUT / f'phone-{n}.png')] for n in ('home', 'card', 'reveal')], []),
+                    '-filter_complex', f'[0]{pad}[a];[1]{pad}[b];[2]{pad}[c];[a][b][c]hstack=3,scale=1200:-1', str(OUT / 'phone.png')], check=True)
 
 asyncio.run(main())

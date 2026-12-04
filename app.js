@@ -235,7 +235,7 @@ function showReveal(t, right) {
 
   const m = t.mult;
   const multTxt = m === null || m === undefined ? 'an unknown price' : m >= 10 ? `${Math.round(m)}×` : m >= 1 ? `${m.toFixed(1)}×` : m >= 0.01 ? `${m.toFixed(2)}×` : 'less than 0.01×';
-  els.rThirty.textContent = t.why === 'no trades near day 30'
+  els.rThirty.textContent = t.why === 'no trades near day 30' || !(t.vol30 >= 1)
     ? 'Around day 30 nobody was trading it at all.'
     : `Around day 30 it traded at ${multTxt} its first-day close, with ${fmtUsd(t.vol30 || 0)} of volume a day.`;
   els.rToday.textContent = 'Checking where it is today…';
@@ -269,7 +269,11 @@ function baseRateSentence(key, value) {
   const overall = STATS.alive / STATS.n;
   const label = FEATURES.find((x) => x[0] === key)[1];
   const cmp = rate > overall * 1.25 ? 'better than' : rate < overall * 0.8 ? 'worse than' : 'about the same as';
-  return `${label}: ${key === 'socials' ? bucketLabel(key, b).toLowerCase() : fmtFeature(key, value)}. Graduations ${key === 'socials' ? 'with the same' : `in the same range (${bucketLabel(key, b)})`} lived ${Math.round(rate * 100)}% of the time, ${cmp} the ${Math.round(overall * 100)}% average (${bucket.n.toLocaleString('en-US')} tokens).`;
+  if (key === 'socials') {
+    const n = ['no social links', 'one social link', 'two social links', 'all three social links'][b];
+    return `It had ${n} (X, Telegram, website). Graduations with ${n} lived ${Math.round(rate * 100)}% of the time, ${cmp} the ${Math.round(overall * 100)}% average (${bucket.n.toLocaleString('en-US')} tokens).`;
+  }
+  return `${label}: ${fmtFeature(key, value)}. Graduations in the same range (${bucketLabel(key, b)}) lived ${Math.round(rate * 100)}% of the time, ${cmp} the ${Math.round(overall * 100)}% average (${bucket.n.toLocaleString('en-US')} tokens).`;
 }
 
 async function today(t) {

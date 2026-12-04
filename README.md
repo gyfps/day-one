@@ -11,11 +11,15 @@ Underneath the game is a dataset of every pump.fun graduation CoinGecko indexed 
 - **Track:** Consumer Apps, Long Tail hackathon (CoinGecko API × Superteam), 1–15 December 2026
 - Everything in this repository was written from 3 December 2026, during the hackathon window.
 
-| Today’s card | The reveal |
+![Day One: today's five tokens, face down](docs/home.png)
+
+| The reveal | Your five, and the board on Solana |
 |---|---|
-| ![A day-one card](docs/card.png) | ![The reveal with base rates](docs/reveal.png) |
-| **Check your bag** | **The data** |
-| ![Survival odds for a token in a wallet](docs/bag.png) | ![Survival rates by day-one signal](docs/data.png) |
+| ![A card stamped with its real outcome, today's price and the base rates](docs/reveal.png) | ![The end screen: the five tokens, you vs. the model, and the daily board read from Solana](docs/done.png) |
+
+On a phone:
+
+![Day One on a phone: home, a card and a reveal](docs/phone.png)
 
 ## Why
 
@@ -29,8 +33,9 @@ It is built for people who are new to Solana’s long tail: no jargon on the car
 2. Read the card: day-one chart, volume, market cap after 24 hours, how much of the day’s volume came in the first two hours, social links, and whether the creator can still mint or freeze.
 3. Answer **It lived** or **It died** (or press L / D).
 4. The card is stamped with the real outcome. You see where it traded at day 30, where it trades today, the model’s odds, and the two or three signals that mattered most, each with its base rate.
-5. At the end, compare your score with the model’s and share your grid.
-6. Scroll to **Check your bag**, paste a wallet (or connect Phantom, Solflare or Backpack), and see the survival odds for each pump.fun token you hold that graduated in the last 30 days.
+5. At the end, see all five with their real outcomes, compare your score with the model’s, and share your grid.
+6. Optionally, **sign your score on Solana** from your wallet. Today’s board lists every signed score, read straight from the chain.
+7. Scroll to **Check your bag**, paste a wallet (or connect Phantom, Solflare or Backpack), and see the survival odds for each pump.fun token you hold that graduated in the last 30 days. No bag? Press **try a recent graduate**.
 
 ## How Coingecko API is used
 
@@ -60,9 +65,10 @@ Every screen that shows CoinGecko data carries “Data by CoinGecko API”.
 ## How Solana is used
 
 - **The subject is Solana itself.** Every token in the game is an SPL token that graduated from pump.fun’s bonding curve into a PumpSwap pool on Solana mainnet; the charts are that pool’s onchain trades.
+- **A daily board with no server.** Signing your score sends one transaction from your own wallet: a Memo instruction with the result (`Day One #4 3/5 🟩🟥🟩🟩🟥`) and a zero-lamport self-transfer that carries the board’s address (`GH6ZYLcfB8r3dxBa8dyLtq6v8cnyfw3j6XB5TBM86Rv7`, which has no keypair) as a read-only account. The board is one `getSignaturesForAddress` call on that address, which returns each transaction’s memo. Anyone can rebuild it from the chain; Day One stores nothing. Cost: the 0.000005 SOL network fee. (`lib/board.js`)
 - **Wallets:** connect Phantom, Solflare or Backpack (or paste any address) to check your own bag. Balances come from Jupiter’s index of Solana token accounts.
 - **Mint accounts:** for each token in your bag, Day One reads its mint account straight from a Solana RPC (`getAccountInfo`, jsonParsed) and tells you whether the creator can still mint more or freeze your tokens.
-- Nothing is signed and nothing is sent. Day One is read-only.
+- Apart from the optional score memo, nothing is signed and nothing is sent.
 
 ## The data and the model
 
@@ -119,6 +125,7 @@ The GitHub Action in `.github/workflows/build-data.yml` does the same every day 
 |---|---|
 | `index.html`, `styles.css`, `app.js` | The app |
 | `lib/dayone.js` | Day-one features, the outcome rule and the model, shared by the app and the build |
+| `lib/board.js` | The daily board on Solana: builds the score memo, reads the board |
 | `scripts/cohort.mjs` | CoinGecko calls for the dataset |
 | `scripts/train.mjs` | Logistic regression, time-split evaluation, base-rate tables |
 | `scripts/build.mjs` | Incremental daily build |
@@ -131,6 +138,7 @@ The GitHub Action in `.github/workflows/build-data.yml` does the same every day 
 - “Alive” is a rule, not a judgement: at least $1,000 a day of volume around day 30, and not more than 90% below the first-day close.
 - Social links and mint authority are read today, not as they were on day one.
 - Only pump.fun graduations to PumpSwap are covered.
+- Scores on the board are self-reported: the memo says what the player says they scored.
 
 Not financial advice. Data by CoinGecko API.
 
