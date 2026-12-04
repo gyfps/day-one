@@ -580,7 +580,7 @@ function renderBag(results) {
     const ageTxt = `Graduated ${Math.floor(r.age)} day${Math.floor(r.age) === 1 ? '' : 's'} ago`;
     if (r.status === 'past') s.textContent = `${ageTxt}, so it is already past day 30. On day one, the model would have given it ${pct(r.p)}. It has ${fmtUsd(r.liq)} of liquidity today.`;
     else s.textContent = `${ageTxt}. Tokens that looked like this on their first day were alive at day 30 about ${pct(r.p)} of the time.`;
-    odds.innerHTML = `${Math.round(r.p * 100)}%<small>odds of day 30</small>`;
+    odds.innerHTML = `${Math.round(r.p * 100)}%<small>alive at day 30</small>`;
     for (const x of reasons(r.f, MODEL, 2)) { const li = document.createElement('li'); li.textContent = baseRateSentence(x.key, r.f[x.key]); why.append(li); }
     if (r.mintAcc) {
       const li = document.createElement('li');
