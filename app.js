@@ -1,3 +1,4 @@
+import { readBoard, signScore, memoText } from './lib/board.js';
 import { features, predict, reasons, bucketOf, bucketLabel, fmtFeature, fmtUsd, FEATURES, HOUR, DAY } from './lib/dayone.js';
 
 /* ================================================================ setup */
@@ -51,7 +52,7 @@ const els = {
   img: $('#c-img'), sym: $('#c-sym'), sub: $('#c-sub'), count: $('#c-count'), svg: $('#c-svg'), cap: $('#c-chart-cap'), facts: $('#c-facts'),
   answer: $('#answer'), lived: $('#say-lived'), died: $('#say-died'),
   reveal: $('#reveal'), rVerdict: $('#r-verdict'), rThirty: $('#r-thirty'), rToday: $('#r-today'), rModel: $('#r-model'), rWhy: $('#r-why'), next: $('#next'), rLink: $('#r-link'),
-  done: $('#done'), dScore: $('#d-score'), dLine: $('#d-line'), dGrid: $('#d-grid'), share: $('#share'), tweet: $('#tweet'), practice: $('#practice'), dNext: $('#d-next'), dStreak: $('#d-streak'),
+  done: $('#done'), dScore: $('#d-score'), dLine: $('#d-line'), share: $('#share'), tweet: $('#tweet'), practice: $('#practice'), dNext: $('#d-next'), dStreak: $('#d-streak'),
 };
 
 function renderIntro() {
@@ -62,8 +63,36 @@ function renderIntro() {
   if (saved?.answers?.length === PER_DAY) {
     els.start.textContent = 'See today’s result';
   }
+  renderDeck(pickFive(d));
   const n = STATS.n, alive = STATS.alive;
   els.introNote.textContent = `Drawn from ${n.toLocaleString('en-US')} real graduations, of which only ${Math.round((100 * alive) / n)}% were still alive at day 30. Every daily five has at least one survivor.`;
+}
+
+// A small day-one price line, as a multiple of the opening price.
+function spark(t, w, h, pad = 3) {
+  const open = t.o || t.c.find((k) => k[0])?.[0];
+  const rel = t.c.map((k) => (k[0] && open ? k[0] / open : null));
+  const vals = [1, ...rel.filter(Boolean)];
+  const lo = Math.log(Math.min(...vals)), hi = Math.log(Math.max(...vals)), span = hi - lo || 1;
+  const x = (i) => pad + (i / 23) * (w - 2 * pad), y = (v) => pad + (h - 2 * pad) * (1 - (Math.log(v) - lo) / span);
+  let d = ''; rel.forEach((v, i) => { if (v !== null) d += (d ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); });
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><line class="open-line" x1="${pad}" x2="${w - pad}" y1="${y(1).toFixed(1)}" y2="${y(1).toFixed(1)}"/><path class="price-line" style="stroke-width:2" d="${d}"/></svg>`;
+}
+
+function renderDeck(picks) {
+  const deck = $('#deck');
+  const spots = [['-118px', '18px', '-9deg'], ['118px', '18px', '9deg'], ['-60px', '6px', '-4.5deg'], ['60px', '6px', '4.5deg'], ['0px', '-6px', '0deg']];
+  const narrow = matchMedia('(max-width: 959px)').matches;
+  deck.replaceChildren(...picks.slice().reverse().map((t, k) => {
+    const m = document.createElement('div'); m.className = 'mini';
+    const [x, y, r] = spots[k];
+    m.style.setProperty('--x', narrow ? `${parseFloat(x) * 0.62}px` : x); m.style.setProperty('--y', y); m.style.setProperty('--r', r);
+    const grad = new Date(t.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    m.innerHTML = `<div class="mini-head"><img class="mini-img" alt=""><div style="min-width:0"><p class="mini-sym"></p><p class="mini-sub">Graduated ${grad}</p></div></div>${spark(t, 238, 108)}<div class="mini-q"><span>Alive at day 30?</span><span class="mini-slot">?</span></div>`;
+    $('.mini-img', m).src = t.image; $('.mini-sym', m).textContent = '$' + t.symbol;
+    return m;
+  }));
+  requestAnimationFrame(() => requestAnimationFrame(() => deck.classList.add('fanned')));
 }
 
 els.start.addEventListener('click', () => startGame(dayIndex(), false));
@@ -99,10 +128,11 @@ function showCard() {
   els.answer.hidden = false; els.reveal.hidden = true;
   els.lived.disabled = els.died.disabled = false;
 
+  els.img.style.visibility = '';
   if (t.image) { els.img.src = t.image; els.img.hidden = false; } else els.img.hidden = true;
   els.sym.textContent = '$' + t.symbol;
-  const grad = new Date(t.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  els.sub.textContent = `${t.name}. Graduated from pump.fun on ${grad}.`;
+  const grad = new Date(t.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  els.sub.textContent = `${t.name}. Graduated from pump.fun ${grad}.`;
   els.count.textContent = `${game.i + 1} of ${PER_DAY}`;
   drawChart(t);
 
@@ -129,7 +159,11 @@ function showCard() {
 }
 
 function drawChart(t) {
-  const W = 600, H = 236, top = 14, priceH = 140, volTop = 166, volH = 44, left = 8, right = 58;
+  // Drawn at the size it is shown, so labels stay 12px on any screen.
+  const W = Math.round(els.svg.parentElement.getBoundingClientRect().width) || 600;
+  const H = Math.round(Math.min(260, Math.max(190, W * 0.42)));
+  const left = 6, right = 46, top = 12, volH = Math.round(H * 0.17), volTop = H - 20 - volH, priceH = volTop - 16 - top;
+  els.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const closes = t.c.map((k) => k[0] || null);
   const vols = t.c.map((k) => k[1] || 0);
   const open = t.o || closes.find(Boolean);
@@ -144,7 +178,7 @@ function drawChart(t) {
   const firstI = rel.findIndex((v) => v !== null);
   area = d + `L${x(23).toFixed(1)} ${top + priceH}L${x(firstI).toFixed(1)} ${top + priceH}Z`;
   const vmax = Math.max(...vols, 1);
-  const bw = (W - left - right) / 24 - 3;
+  const bw = Math.max(2, (W - left - right) / 24 - 3);
   const bars = vols.map((v, i) => `<rect class="vol-bar" x="${(x(i) - bw / 2).toFixed(1)}" y="${(volTop + volH - (v / vmax) * volH).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, (v / vmax) * volH).toFixed(1)}" rx="2"/>`).join('');
     const label = (v) => (v >= 10 ? Math.round(v) : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + '×';
   els.svg.innerHTML = `
@@ -152,13 +186,15 @@ function drawChart(t) {
     <path class="price-area" d="${area}"/>
     <path class="price-line" d="${d}"/>
     <text class="axis-text" x="${W - right + 6}" y="${y(1) + 4}">1×</text>
-    ${rel[23] && Math.abs(y(rel[23]) - y(1)) > 16 ? `<text class="axis-text end-text" x="${W - right + 6}" y="${y(rel[23]) + 5}">${label(rel[23])}</text>` : ''}
+    ${rel[23] && Math.abs(y(rel[23]) - y(1)) > 14 ? `<text class="axis-text end-text" x="${W - right + 6}" y="${y(rel[23]) + 5}">${label(rel[23])}</text>` : ''}
     ${bars}
     <text class="axis-text" x="${left}" y="${H}">Hour 1</text>
     <text class="axis-text" x="${W - right}" y="${H}" text-anchor="end">Hour 24</text>`;
   const last = rel[23];
-  els.cap.textContent = `Price over its first 24 hours, as a multiple of the opening price (dashed line). Bars show trading volume each hour. It ended day one at ${last ? label(last) : 'an unknown price'}.`;
+  els.cap.textContent = `Price against its opening price (dashed line) and volume, hour by hour. It ended day one at ${last ? label(last) : 'an unknown price'}.`;
 }
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (game && !els.board.hidden) drawChart(game.picks[game.i]); }, 150); });
 
 /* =============================================================== answer */
 
@@ -257,7 +293,14 @@ function showDone() {
   const label = game.practice ? 'Practice round' : `Puzzle ${game.day}`;
   els.dLine.textContent = `${label}. The model scored ${modelScore}/${PER_DAY} on the same tokens. ${score > modelScore ? 'You beat it.' : score === modelScore ? 'You tied it.' : 'It beat you this time.'}`;
   const grid = game.answers.map((r) => (r ? '🟩' : '🟥')).join('');
-  els.dGrid.textContent = grid;
+  $('#d-vs').innerHTML = `<span>You<b>${score}/${PER_DAY}</b></span><span>Model<b>${modelScore}/${PER_DAY}</b></span>`;
+  $('#d-recap').replaceChildren(...game.picks.map((t, i) => {
+    const li = document.createElement('li'); li.className = game.answers[i] ? 'right' : 'wrong';
+    li.innerHTML = `<img alt=""><div style="min-width:0"><p class="recap-sym"></p><p class="recap-you"></p></div>${spark(t, 96, 34, 2)}<span class="chip ${t.alive ? 'lived' : 'died'}">${t.alive ? 'LIVED' : 'DIED'}</span>`;
+    $('img', li).src = t.image; $('.recap-sym', li).textContent = '$' + t.symbol;
+    $('.recap-you', li).textContent = `You said ${game.guesses[i] ? 'lived' : 'died'}: ${game.answers[i] ? 'right' : 'wrong'}`;
+    return li;
+  }));
   const text = `Day One ${game.practice ? '(practice)' : '#' + game.day} ${score}/${PER_DAY}\n${grid}\nCan you tell which Solana launches survive?`;
   els.share.onclick = async () => {
     try { await navigator.clipboard.writeText(`${text}\n${SITE}`); els.share.textContent = 'Copied'; }
@@ -279,7 +322,47 @@ function showDone() {
     const msLeft = (START + dayIndex() * DAY * 1000) - Date.now();
     els.dNext.textContent = `New puzzle in ${Math.floor(msLeft / 3.6e6)} h ${Math.floor((msLeft % 3.6e6) / 6e4)} min.`;
   } else { els.dStreak.innerHTML = ''; els.dNext.textContent = ''; }
+  $('#chain').hidden = game.practice;
+  if (!game.practice) showBoard(game.day, score, grid);
   els.done.scrollIntoView({ block: 'start' });
+}
+
+/* ======================================================== solana board */
+
+async function showBoard(day, score, grid) {
+  const list = $('#b-list'), sum = $('#b-summary'), btn = $('#b-sign'), note = $('#b-note');
+  const mine = store.read().signed?.[day];
+  btn.hidden = !!mine;
+  if (mine) note.innerHTML = `You signed this score. <a href="https://solscan.io/tx/${mine}" target="_blank" rel="noopener">See it on Solscan</a>.`;
+  const draw = async () => {
+    try {
+      const rows = await readBoard(day);
+      if (!rows.length) { sum.textContent = `No scores signed for puzzle ${day} yet. Be the first: it takes one memo transaction.`; list.replaceChildren(); return; }
+      const avg = rows.reduce((a, r) => a + r.score, 0) / rows.length;
+      sum.textContent = `${rows.length} score${rows.length === 1 ? '' : 's'} signed for puzzle ${day}, averaging ${avg.toFixed(1)}/5. Read live from Solana.`;
+      list.replaceChildren(...rows.slice(0, 10).map((r) => {
+        const li = document.createElement('li');
+        const sq = [...r.grid].map((c) => `<i class="${c === '🟩' ? 'r' : ''}"></i>`).join('');
+        const t = r.time ? new Date(r.time * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC' : '';
+        li.innerHTML = `<b>${r.score}/5</b><span class="sq">${sq}</span><time>${t}</time><a target="_blank" rel="noopener" href="https://solscan.io/tx/${r.sig}">${r.sig.slice(0, 6)}…</a>`;
+        return li;
+      }));
+    } catch { sum.textContent = 'Couldn’t reach Solana to read the board. Try again in a minute.'; }
+  };
+  draw();
+  btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = 'Waiting for your wallet…';
+    try {
+      const { sig } = await signScore(memoText(day, score, grid));
+      const s = store.read(); s.signed = { ...(s.signed || {}), [day]: sig }; store.write(s);
+      btn.hidden = true;
+      note.innerHTML = `Signed. <a href="https://solscan.io/tx/${sig}" target="_blank" rel="noopener">See it on Solscan</a>.`;
+      await draw();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Sign my score on Solana';
+      note.textContent = /reject|cancel|denied/i.test(e.message) ? 'Cancelled in your wallet. Nothing was sent.' : e.message;
+    }
+  };
 }
 
 /* ================================================================= data */
@@ -288,6 +371,10 @@ function renderData() {
   const m = MODEL.metrics;
   $('#data-summary').textContent = `${STATS.n.toLocaleString('en-US')} Solana tokens: every graduation from pump.fun to PumpSwap that CoinGecko indexed between ${DATA.meta.window[1]} and ${DATA.meta.window[0]} days before the first build, dead ones included. ${STATS.alive.toLocaleString('en-US')} of them (${Math.round((100 * STATS.alive) / STATS.n)}%) were alive at day 30. A GitHub Action adds each new day of graduations from the CoinGecko API as they turn 35 days old.`;
   $('#data-model').textContent = `The model is a logistic regression on the nine day-one signals. Trained on the older 75% and tested on the newest 25%, it ranks survivors above dead tokens ${Math.round(m.testAuc * 100)}% of the time (AUC). Among the tokens it liked most, ${Math.round(m.topDecileAlive * 100)}% survived, against ${Math.round(m.baseRate * 100)}% overall. That is useful, and still wrong most of the time: day one is noisy.`;
+  const per100 = Math.round((100 * STATS.alive) / STATS.n);
+  $('#waffle').replaceChildren(...Array.from({ length: 100 }, (_, i) => { const d = document.createElement('i'); if (i < per100) d.className = 'alive'; return d; }));
+  $('#waffle').setAttribute('aria-label', `${per100} of every 100 graduations were alive at day 30`);
+  $('#waffle-cap').textContent = `Out of every 100 pump.fun graduations, ${per100} were still alive 30 days later.`;
   // Show the signals whose buckets differ most in survival rate.
   const spread = (key) => {
     const rates = STATS.features[key].buckets.filter((b) => b.n >= 50).map((b) => b.alive / b.n);
@@ -297,7 +384,7 @@ function renderData() {
   $('#rates').replaceChildren(...keys.map((key) => {
     const fs = STATS.features[key];
     const box = document.createElement('div'); box.className = 'rate';
-    const h = document.createElement('p'); h.className = 'rate-title'; h.textContent = `${fs.label}: share still alive at day 30`;
+    const h = document.createElement('p'); h.className = 'rate-title'; h.textContent = fs.label;
     const rows = document.createElement('div'); rows.className = 'rate-rows';
     const maxRate = Math.max(...fs.buckets.map((b) => (b.n ? b.alive / b.n : 0)), 0.01);
     fs.buckets.forEach((b, i) => {
@@ -313,6 +400,9 @@ function renderData() {
     });
     box.append(h, rows); return box;
   }));
+  const note = document.createElement('p'); note.className = 'rates-note';
+  note.textContent = 'Share of graduations still alive at day 30, by what they looked like on day one. The four signals that separate survivors most.';
+  $('#rates').prepend(note);
 }
 
 /* ========================================================== check a bag */
@@ -341,6 +431,8 @@ bag.connect.addEventListener('click', async () => {
   try { const r = await p.connect(); const pk = (r?.publicKey || p.publicKey)?.toString(); bag.addr.value = pk; checkBag(pk); }
   catch { showBagError('The wallet did not connect. Paste an address instead.'); }
 });
+const EXAMPLE = 'B34nXKzCgsJb9ChLuSHPRpXLE3WFSWyeT8Cqkzzmpump'; // a recent graduate, for anyone without a bag
+$('#bag-example').addEventListener('click', () => { bag.addr.value = EXAMPLE; checkBag(EXAMPLE); });
 bag.form.addEventListener('submit', (e) => { e.preventDefault(); checkBag(bag.addr.value.trim()); });
 function showBagError(m) { bag.error.textContent = m; bag.error.hidden = false; }
 
@@ -437,6 +529,9 @@ function renderBag(results) {
     return n;
   }));
 }
+
+// Token logos live on third-party hosts; hide any that fail rather than show a broken icon.
+document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
 
 /* ================================================================= boot */
 

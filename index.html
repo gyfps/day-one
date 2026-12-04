@@ -8,6 +8,8 @@
   <meta name="description" content="A daily game. Five real Solana tokens on their first day after graduating from pump.fun. Guess which ones were still alive 30 days later.">
   <meta property="og:title" content="Day One: which Solana launches survive?">
   <meta property="og:description" content="Five real tokens, their first 24 hours, one question: did it live? A daily game built on CoinGecko onchain data.">
+  <meta property="og:image" content="https://gyfps.github.io/day-one/docs/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#EAE6F5">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231B1530'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='900' font-size='15' text-anchor='middle' fill='%23EAE6F5'%3E1%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,11 +30,14 @@
   <main>
     <section id="play" class="play" aria-labelledby="play-title">
       <div class="intro" id="intro">
-        <h1 id="play-title" class="title">Every token looks alive on day one.</h1>
-        <p class="lede">Five real Solana tokens, shown exactly as they looked in the 24 hours after they graduated from pump.fun. For each one, guess whether it was still alive 30 days later.</p>
-        <p class="meta" id="puzzle-meta"></p>
-        <button class="btn btn-ink btn-big" id="start">Play today’s five</button>
-        <p class="small muted" id="intro-note"></p>
+        <div class="intro-text">
+          <h1 id="play-title" class="title">Every token looks alive on day one.</h1>
+          <p class="lede">Five real Solana tokens, shown exactly as they looked in the 24 hours after they graduated from pump.fun. For each one, guess whether it was still alive 30 days later.</p>
+          <p class="meta" id="puzzle-meta"></p>
+          <button class="btn btn-ink btn-big" id="start">Play today’s five</button>
+          <p class="small muted intro-note" id="intro-note"></p>
+        </div>
+        <div class="deck" id="deck" aria-hidden="true"></div>
       </div>
 
       <div class="board" id="board" hidden>
@@ -85,7 +90,8 @@
       <div class="done" id="done" hidden>
         <p class="done-score" id="d-score"></p>
         <p class="done-line" id="d-line"></p>
-        <pre class="grid" id="d-grid" aria-label="Your results as a grid"></pre>
+        <p class="vs" id="d-vs"></p>
+        <ol class="recap" id="d-recap" aria-label="The five tokens"></ol>
         <div class="done-actions">
           <button class="btn btn-ink" id="share">Copy result</button>
           <a class="btn btn-line" id="tweet" target="_blank" rel="noopener">Post on X</a>
@@ -93,12 +99,24 @@
         </div>
         <p class="small muted" id="d-next"></p>
         <dl class="streak" id="d-streak"></dl>
+        <section class="chain" id="chain" aria-labelledby="chain-title" hidden>
+          <h3 class="chain-title" id="chain-title">Today’s board, on Solana</h3>
+          <p class="chain-summary" id="b-summary">Reading Solana…</p>
+          <ol class="chain-list" id="b-list"></ol>
+          <div class="chain-act">
+            <button class="btn btn-ink" id="b-sign">Sign my score on Solana</button>
+            <p class="small muted" id="b-note">One memo from your wallet, about 0.000005 SOL in fees. Scores are self-reported and public.</p>
+          </div>
+        </section>
       </div>
     </section>
 
     <section id="bag" class="bag" aria-labelledby="bag-title">
-      <h2 id="bag-title" class="h2">Check your bag</h2>
-      <p class="section-lede">Hold anything that graduated in the last 30 days? Day One reads its first 24 hours the same way and tells you how tokens that looked like it turned out.</p>
+      <div class="section-head">
+        <h2 id="bag-title" class="h2">Check your bag</h2>
+        <p class="section-lede">Hold anything that graduated in the last 30 days? Day One reads its first 24 hours the same way and tells you how tokens that looked like it turned out.</p>
+      </div>
+      <div class="bag-main">
       <form id="bag-form" class="bag-form" autocomplete="off" novalidate>
         <label for="bag-addr" class="label">Solana wallet or token address</label>
         <div class="bag-row">
@@ -108,17 +126,25 @@
         <p class="small muted">
           Read-only, nothing to sign.
           <button type="button" class="linkish" id="bag-connect">Use my connected wallet</button>
+          or <button type="button" class="linkish" id="bag-example">try a recent graduate</button>
         </p>
       </form>
       <p class="progress-text" id="bag-progress" hidden aria-live="polite"></p>
       <p class="error" id="bag-error" role="alert" hidden></p>
       <div class="bag-list" id="bag-list"></div>
+      </div>
     </section>
 
     <section id="data" class="data" aria-labelledby="data-title">
-      <h2 id="data-title" class="h2">The data behind the game</h2>
+      <div class="section-head">
+        <h2 id="data-title" class="h2">The data behind the game</h2>
+      </div>
       <div class="data-grid">
         <div class="data-text">
+          <figure class="waffle-fig">
+            <div class="waffle" id="waffle" role="img"></div>
+            <figcaption id="waffle-cap"></figcaption>
+          </figure>
           <p id="data-summary"></p>
           <p>A token counts as <strong>alive</strong> if, around day 30, it still traded at least $1,000 a day and its price had not fallen more than 90% below its first-day close. Everything shown on a card is something you could have seen in those first 24 hours.</p>
           <p id="data-model"></p>
