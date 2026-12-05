@@ -98,6 +98,8 @@ Two numbers worth sitting with: 1,897 of the 3,262 graduations (58%) closed thei
 
 It is also calibrated: split the test tokens into five equal groups by score, from least to most liked, and the share alive at day 30 was 0%, 1.2%, 1.8%, 7.4%, 18%, against predictions of 1.1%, 2.1%, 3.2%, 5.9%, 15%.
 
+![The model card in the app: share alive at day 30 by score group on the test set](docs/method.png)
+
 Accuracy is not the headline because “everything dies” is already right 94% of the time. What the model does well is ranking: a token it likes is about 4 times more likely to survive than average. In the game it is your opponent; in Yesterday’s graduates and Check your bag it gives the odds.
 
 **Recent graduations.** Every four hours `scripts/recent.mjs` pages through the megafilter over pools 25 to 48 hours old, newest first, until it reaches one it has seen. Fresh PumpSwap pools arrive by the thousand each day and most are not pump.fun tokens; the latest run kept about 410 pump.fun graduations a day that traded at least $5k on day one. Each gets its day one read and scored, and today’s price refreshed, into `data/recent.json`.

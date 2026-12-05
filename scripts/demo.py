@@ -56,7 +56,10 @@ async def main():
             # README screenshots without the video captions on top
             await page.evaluate("document.querySelectorAll('#demo-caption,#demo-title').forEach(e => e.style.visibility = 'hidden')")
             if sel:
+                # The sticky header would sit on top of an element screenshot.
+                await page.evaluate("document.querySelector('.top').style.position = 'static'")
                 await page.locator(sel).first.screenshot(path=str(OUT / name))
+                await page.evaluate("document.querySelector('.top').style.position = ''")
             else:
                 await page.screenshot(path=str(OUT / name))
             await page.evaluate("document.querySelectorAll('#demo-caption,#demo-title').forEach(e => e.style.visibility = '')")
