@@ -9,6 +9,10 @@
   <meta property="og:title" content="Day One: which Solana launches survive?">
   <meta property="og:description" content="Five real tokens, their first 24 hours, one question: did it live? A daily game built on CoinGecko onchain data.">
   <meta property="og:image" content="https://gyfps.github.io/day-one/docs/og.png">
+  <meta property="og:url" content="https://gyfps.github.io/day-one/">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://gyfps.github.io/day-one/">
+  <link rel="apple-touch-icon" href="docs/icon-180.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#EAE6F5">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231B1530'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='900' font-size='15' text-anchor='middle' fill='%23EAE6F5'%3E1%3C/text%3E%3C/svg%3E">
@@ -35,7 +39,7 @@
           <h1 id="play-title" class="title">Every token looks alive on day one.</h1>
           <p class="lede">Five real Solana tokens, shown exactly as they looked in the 24 hours after they graduated from pump.fun. For each one, guess whether it was still alive 30 days later.</p>
           <p class="meta" id="puzzle-meta"></p>
-          <button class="btn btn-ink btn-big" id="start">Play today’s five</button>
+          <button class="btn btn-ink btn-big" id="start" disabled>Loading today’s five…</button>
           <p class="small muted intro-note" id="intro-note"></p>
         </div>
         <div class="deck" id="deck" aria-hidden="true"></div>
@@ -163,16 +167,63 @@
           </figure>
           <p id="data-summary"></p>
           <p>A token counts as <strong>alive</strong> if, around day 30, it still traded at least $1,000 a day and its price had not fallen more than 90% below its first-day close. Everything shown on a card is something you could have seen in those first 24 hours.</p>
-          <p id="data-model"></p>
         </div>
         <div class="rates" id="rates"></div>
+      </div>
+
+      <div class="method">
+        <div class="method-block">
+          <h3 class="h3">Is the model any good?</h3>
+          <p class="method-lede" id="q-lede"></p>
+          <figure class="quint-fig">
+            <div class="quint" id="quint" role="img"></div>
+            <figcaption class="small muted">Tokens the model never saw, split into five equal groups from the ones it liked least to the ones it liked most. Bars show the share that was alive at day 30; the line on each bar is what the model predicted for that group.</figcaption>
+          </figure>
+          <dl class="metrics" id="metrics"></dl>
+        </div>
+
+        <div class="method-block">
+          <h3 class="h3">Definitions</h3>
+          <dl class="defs">
+            <div><dt>Graduation</dt><dd>The moment a pump.fun token fills its bonding curve and moves into a PumpSwap pool on Solana, where anyone can trade it. Day One counts from the minute that pool opens.</dd></div>
+            <div><dt>Day one</dt><dd>The 24 hours after graduation: hourly price and volume from CoinGecko, plus the token’s social links and whether its creator can still mint or freeze.</dd></div>
+            <div><dt>Alive at day 30</dt><dd>Around day 30 the token still traded at least $1,000 a day, and its price was no more than 90% below where it closed day one.</dd></div>
+            <div><dt>Odds</dt><dd>How often tokens with a similar day one were alive at day 30, from the model. A description of the past, not a forecast you can trade on.</dd></div>
+          </dl>
+        </div>
+
+        <div class="method-block">
+          <h3 class="h3">What Day One does not do</h3>
+          <ul class="nots">
+            <li>It doesn’t give financial advice, hold funds or trade. Most tokens it shows you are dead.</li>
+            <li>It doesn’t track you. No accounts, no cookies, no analytics. Your scores and streak stay in this browser.</li>
+            <li>It never asks your wallet to sign anything, except the score memo you choose to send.</li>
+          </ul>
+          <p class="method-links">
+            <a href="https://github.com/gyfps/day-one" target="_blank" rel="noopener">Source code</a>
+            <a href="https://github.com/gyfps/day-one/tree/main/data" target="_blank" rel="noopener">The data files</a>
+            <a href="https://github.com/gyfps/day-one#the-data-and-the-model" target="_blank" rel="noopener">Full method</a>
+          </p>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <p><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>. Wallet balances by Jupiter. Token accounts read from Solana.</p>
-    <p class="muted">A learning game, not financial advice. Most new tokens die; that is the point.</p>
+    <div class="foot-brand">
+      <p class="logo"><span class="logo-mark" aria-hidden="true">1</span>Day One</p>
+      <p class="muted">A daily game about which Solana tokens survive their first month. A learning tool, not financial advice.</p>
+    </div>
+    <div>
+      <p class="foot-h">Sources</p>
+      <p><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a></p>
+      <p class="muted">Wallet balances by Jupiter. Token accounts and the daily board read from Solana.</p>
+    </div>
+    <div>
+      <p class="foot-h">Project</p>
+      <p><a href="https://github.com/gyfps/day-one" target="_blank" rel="noopener">Source code (MIT)</a></p>
+      <p class="muted">Built for the Long Tail hackathon by CoinGecko and Superteam, December 2026.</p>
+    </div>
   </footer>
 
   <template id="bag-tpl">

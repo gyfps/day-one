@@ -58,14 +58,35 @@ const els = {
   done: $('#done'), dScore: $('#d-score'), dLine: $('#d-line'), share: $('#share'), tweet: $('#tweet'), practice: $('#practice'), dNext: $('#d-next'), dStreak: $('#d-streak'),
 };
 
+function renderMethod() {
+  const m = MODEL.metrics, q = m.quintiles, pc = (x) => (x === 0 ? '0' : x < 0.095 ? (x * 100).toFixed(1) : Math.round(x * 100)) + '%';
+  $('#metrics').innerHTML = `<div><dt>Ranks a survivor above a dead token (AUC)</dt><dd>${pc(m.testAuc)}</dd></div>
+    <div><dt>Alive among the 10% it likes most</dt><dd>${pc(m.topDecileAlive)}</dd></div>
+    <div><dt>Alive overall</dt><dd>${pc(m.baseRate)}</dd></div>`;
+  if (!q) { $('.quint-fig').hidden = true; $('#q-lede').textContent = `Tested on the newest ${m.test.toLocaleString('en-US')} tokens, which it never saw during training.`; return; }
+  $('#q-lede').textContent = `Tested on the newest ${m.test.toLocaleString('en-US')} graduations, which it never saw during training. Of the fifth it liked least, ${q[0].alive ? pc(q[0].alive) : 'none'} survived. Of the fifth it liked most, ${pc(q[4].alive)}.`;
+  const top = Math.max(...q.map((g) => Math.max(g.alive, g.predicted)), 0.01) * 1.15;
+  const fig = $('#quint');
+  fig.replaceChildren(...q.map((g) => {
+    const c = document.createElement('div'); c.className = 'q-col';
+    const hi = (100 * Math.max(g.alive, g.predicted)) / top;
+    c.innerHTML = `<span class="q-val" style="bottom:calc(${hi}% + 6px)">${pc(g.alive)}</span><span class="q-bar" style="height:${(100 * g.alive) / top}%"></span><span class="q-pred" style="bottom:${(100 * g.predicted) / top}%"></span>`;
+    c.title = `${Math.round(g.alive * g.n)} of ${g.n} alive; the model predicted ${pc(g.predicted)}`;
+    return c;
+  }));
+  fig.setAttribute('aria-label', 'Share alive at day 30 by model score group, least liked to most liked: ' + q.map((g) => pc(g.alive)).join(', '));
+  let labels = $('.q-labels');
+  if (!labels) { labels = document.createElement('div'); labels.className = 'q-labels'; fig.after(labels); }
+  labels.innerHTML = '<span>Liked least</span><span></span><span></span><span></span><span>Liked most</span>';
+}
+
 function renderIntro() {
   const d = dayIndex();
   const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   els.meta.textContent = `Puzzle ${d}, ${date}`;
   const saved = store.read().days?.[d];
-  if (saved?.answers?.length === PER_DAY) {
-    els.start.textContent = 'See today’s result';
-  }
+  els.start.disabled = false;
+  els.start.textContent = saved?.answers?.length === PER_DAY ? 'See today’s result' : 'Play today’s five';
   renderDeck(pickFive(d));
   const n = STATS.n, alive = STATS.alive;
   els.introNote.textContent = `Drawn from ${n.toLocaleString('en-US')} real graduations, of which only ${Math.round((100 * alive) / n)}% were still alive at day 30. Every daily five has at least one survivor.`;
@@ -413,7 +434,6 @@ async function showBoard(day, score, grid) {
 function renderData() {
   const m = MODEL.metrics;
   $('#data-summary').textContent = `${STATS.n.toLocaleString('en-US')} pump.fun graduations, sampled from CoinGecko’s onchain data by the day their PumpSwap pool opened (${DATA.meta.window[0]} to ${DATA.meta.window[1]} days before the first build), dead ones included. ${STATS.alive.toLocaleString('en-US')} of them (${Math.round((100 * STATS.alive) / STATS.n)}%) were alive at day 30. A GitHub Action adds each new day of graduations from the CoinGecko API as they turn 35 days old.`;
-  $('#data-model').textContent = `The model is a logistic regression on the nine day-one signals. Trained on the older 75% and tested on the newest 25%, it ranks survivors above dead tokens ${Math.round(m.testAuc * 100)}% of the time (AUC). Among the tokens it liked most, ${Math.round(m.topDecileAlive * 100)}% survived, against ${Math.round(m.baseRate * 100)}% overall. That is useful, and still wrong most of the time: day one is noisy.`;
   const per100 = Math.round((100 * STATS.alive) / STATS.n);
   $('#waffle').replaceChildren(...Array.from({ length: 100 }, (_, i) => { const d = document.createElement('i'); if (i < per100) d.className = 'alive'; return d; }));
   $('#waffle').setAttribute('aria-label', `${per100} of every 100 graduations were alive at day 30`);
@@ -443,6 +463,7 @@ function renderData() {
     });
     box.append(h, rows); return box;
   }));
+  renderMethod();
   const note = document.createElement('p'); note.className = 'rates-note';
   note.textContent = 'Share of graduations still alive at day 30, by what they looked like on day one. The four signals that separate survivors most.';
   $('#rates').prepend(note);
@@ -595,6 +616,13 @@ function renderBag(results) {
 
 // Token logos live on third-party hosts; hide any that fail rather than show a broken icon.
 document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
+
+// Mark the section you are reading in the header.
+const navLinks = [...document.querySelectorAll('.top-nav a')];
+const seen = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) navLinks.forEach((a) => a.toggleAttribute('aria-current', a.hash === '#' + e.target.id));
+}, { rootMargin: '-40% 0px -55% 0px' });
+['play', 'fresh', 'bag', 'data'].forEach((id) => { const el = document.getElementById(id); if (el) seen.observe(el); });
 
 /* ================================================================= boot */
 
