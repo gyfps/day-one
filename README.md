@@ -101,9 +101,9 @@ It is also calibrated: split the test tokens into five equal groups by score, fr
 
 Accuracy is not the headline because “everything dies” is already right 94% of the time. What the model does well is ranking: a token it likes is about 4 times more likely to survive than average. In the game it is your opponent; in Yesterday’s graduates and Check your bag it gives the odds.
 
-**Recent graduations.** Every hour `scripts/recent.mjs` pages through the megafilter over pools 25 to 48 hours old, newest first, until it reaches one it has seen. Fresh PumpSwap pools arrive by the thousand each day and most are not pump.fun tokens; the latest run kept about 340 pump.fun graduations a day that traded at least $5k on day one. Each gets its day one read and scored, and today’s price refreshed, into `data/recent.json`.
+**Recent graduations.** Every hour `scripts/recent.mjs` pages through the megafilter over pools 25 to 48 hours old, newest first, until it reaches one it has seen. Fresh PumpSwap pools arrive by the thousand each day and most are not pump.fun tokens; the latest run kept about 310 pump.fun graduations a day that traded at least $5k on day one. Each gets its day one read and scored, and is kept for 30 days in `data/index.json` so Check your bag can answer without calling any API; the last three days, with today’s price, go to `data/recent.json`.
 
-Everything is in `data/`: `cohort.json` (every token with its 24 hourly candles, features and outcome), `model.json` (weights, scaling and the test metrics), `stats.json` (the base-rate tables) and `recent.json` (the last week of graduations, scored). The numbers in this README are from the build of 6 December 2026; the dataset grows every day.
+Everything is in `data/`: `cohort.json` (every token with its 24 hourly candles, features and outcome), `model.json` (weights, scaling and the test metrics), `stats.json` (the base-rate tables) `recent.json` (the last three days of graduations, scored, with candles) and `index.json` (30 days of graduations, scored, compact, for Check your bag). The numbers in this README are from the build of 6 December 2026; the dataset grows every day.
 
 ## Run it
 
