@@ -96,11 +96,13 @@ for (const t of tokens) {
   if (l) t.now = { price: l.priceNow, liq: round(l.liquidityNow, 3) };
   t.p = round(predict(t.f, model), 4);
 }
+// Three significant digits are plenty for odds and keep index.json small.
+const slim = (f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, typeof v === 'number' ? Number(v.toPrecision(3)) : v]));
 tokens.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 const meta = { builtAt: new Date().toISOString(), modelBuiltAt: model.meta?.builtAt, source: 'CoinGecko API (onchain)', apiCalls: cg.calls() };
 await writeFile(path('recent.json'), JSON.stringify({ meta, tokens: tokens.filter(isFull) }));
 await writeFile(path('index.json'), JSON.stringify({
   meta: { ...meta, fields: ['pool', 'mint', 'symbol', 'name', 'image', 'createdAt', 'f', 'auth', 'liq'] },
-  tokens: tokens.map((t) => [t.pool, t.mint, t.symbol, t.name, t.image, t.createdAt, t.f, t.auth, t.now?.liq ?? null]),
+  tokens: tokens.map((t) => [t.pool, t.mint, t.symbol, t.name, t.image, t.createdAt, slim(t.f), t.auth, t.now?.liq ?? null]),
 }));
 log(`wrote ${tokens.filter(isFull).length} recent and ${tokens.length} indexed graduations (${added} new), ${cg.calls()} API calls`);
