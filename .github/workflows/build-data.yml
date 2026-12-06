@@ -16,6 +16,9 @@ on:
       only:
         description: 'Type "recent" to skip the cohort rebuild'
         default: ''
+      backfill:
+        description: 'Days of recent graduations to backfill (blank for none)'
+        default: ''
 
 permissions:
   contents: write
@@ -44,6 +47,8 @@ jobs:
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           COINGECKO_PLAN: pro
+          BACKFILL_DAYS: ${{ github.event.inputs.backfill }}
+          RPM: '450'
         run: node scripts/recent.mjs
       - name: Test
         run: node --test test/*.test.mjs

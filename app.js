@@ -475,13 +475,13 @@ const bag = { form: $('#bag-form'), addr: $('#bag-addr'), go: $('#bag-go'), conn
 const isAddress = (s) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
 let lastCall = 0;
 async function gt(path) { // keyless CoinGecko onchain API: stay under 30 calls a minute
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const wait = lastCall + 2100 - Date.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     lastCall = Date.now();
     let res;
     // A rate-limited answer arrives without CORS headers, so the browser reports it as a network error.
-    try { res = await fetch(GT + path); } catch { await new Promise((r) => setTimeout(r, 6000 * (attempt + 1))); continue; }
-    if (res.status === 429) { await new Promise((r) => setTimeout(r, 6000 * (attempt + 1))); continue; }
+    try { res = await fetch(GT + path); } catch { await new Promise((r) => setTimeout(r, 4000 * (attempt + 1))); continue; }
+    if (res.status === 429) { await new Promise((r) => setTimeout(r, 4000 * (attempt + 1))); continue; }
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`CoinGecko returned ${res.status}.`);
     return res.json();
@@ -523,9 +523,9 @@ async function checkBag(addr) {
       mints = Object.entries(h.tokens).filter(([m, a]) => m.endsWith('pump') && !a.some((x) => x.excludeFromNetWorth) && a.some((x) => Number(x.amount) > 0)).map(([m]) => m);
       if (!mints.length) { say(''); showBagError('This wallet holds no pump.fun tokens. Day One only reads pump.fun graduates.'); return; }
     } else { say(''); showBagError('This wallet holds no tokens.'); return; }
-    // Tokens the daily build has already scored come back instantly; read at most 8 others live.
+    // Tokens the daily build has already scored come back instantly; read at most 5 others live.
     const rec = await recentMap();
-    mints = [...mints.filter((m) => rec.has(m)).slice(0, 20), ...mints.filter((m) => !rec.has(m)).slice(0, 8)];
+    mints = [...mints.filter((m) => rec.has(m)).slice(0, 20), ...mints.filter((m) => !rec.has(m)).slice(0, 5)];
     const results = [];
     for (const [i, mint] of mints.entries()) {
       say(`Reading day one for token ${i + 1} of ${mints.length}…`);
@@ -550,7 +550,15 @@ async function readMint(mint) {
 // Every graduation of the last 35 days, already read and scored by the GitHub Action.
 let recentP;
 const loadRecent = () => (recentP ||= fetch('data/recent.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
-async function recentMap() { const j = await loadRecent(); return new Map((j?.tokens || []).map((t) => [t.mint, t])); }
+// The last 30 days of graduations, compact, for Check your bag.
+let indexP;
+const loadIndex = () => (indexP ||= fetch('data/index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  .then((j) => new Map((j?.tokens || []).map(([pool, mint, symbol, name, image, createdAt, f, auth, liq]) => [mint, { pool, mint, symbol, name, image, createdAt, f, auth, now: { liq } }]))));
+async function recentMap() {
+  const [idx, j] = await Promise.all([loadIndex(), loadRecent()]);
+  for (const t of j?.tokens || []) idx.set(t.mint, t);
+  return idx;
+}
 
 async function readToken(mint) {
   const rec = (await recentMap()).get(mint);
