@@ -121,7 +121,7 @@ async def main():
         await page.evaluate("document.querySelector('#fresh').scrollIntoView({block:'start'})")
         await cap('Yesterday’s graduates: every token that just finished its first day, scored')
         await wait(5000)
-        await cap('Refreshed every four hours from the CoinGecko API. Most look like the ones that died.')
+        await cap('Refreshed every hour from the CoinGecko API. Most look like the ones that died.')
         await page.evaluate("window.scrollBy(0, 220)"); await wait(4500)
         await shot('fresh.png', '#fresh')
 

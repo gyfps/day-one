@@ -1,13 +1,13 @@
 name: Rebuild the dataset
 
 # Once a day, add the tokens that have just turned 35 days old and refit the
-# model. Every four hours, add the newest graduations to data/recent.json and
+# model. Every hour, add the newest graduations to data/recent.json and
 # refresh their prices. The CoinGecko key lives in the COINGECKO_API_KEY secret
 # and never touches the repository.
 on:
   schedule:
     - cron: '17 4 * * *'
-    - cron: '47 */4 * * *'
+    - cron: '47 * * * *'
   workflow_dispatch:
     inputs:
       pages:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: 20
       - name: Build data
-        if: github.event.schedule != '47 */4 * * *' && github.event.inputs.only != 'recent'
+        if: github.event.schedule != '47 * * * *' && github.event.inputs.only != 'recent'
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           COINGECKO_PLAN: pro

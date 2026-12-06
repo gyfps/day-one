@@ -387,7 +387,7 @@ async function showFresh() {
   more.hidden = list.length <= SHOW; more.textContent = `Show all ${list.length}`;
   more.onclick = () => { draw(true); more.hidden = true; };
   const at = new Date(j.meta.builtAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
-  $('#fresh-note').textContent = `Odds from history, not advice. From the CoinGecko API, updated every 4 hours (last at ${at} UTC).`;
+  $('#fresh-note').textContent = `Odds from history, not advice. From the CoinGecko API, updated every hour (last at ${at} UTC).`;
   $('#fresh').hidden = false;
 }
 
