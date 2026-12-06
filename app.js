@@ -35,7 +35,7 @@ function rng(seed) { // mulberry32
 function shuffle(arr, r) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // Some launches are named to shock. Day One never puts those in front of players.
-const OFFENSIVE = /abort|nazi|hitler|rape|rapist|nigg|n1gg|fag|retard|kkk|holocaust|isis|terroris|porn|pedo|incest|cum\b|sex|suicide|kill|shoot|slave|whore|cunt|jew/i;
+const OFFENSIVE = /p=?n[i1]s|pen[i1]s|d[i1]ck|cock|pussy|tits|boob|anal\b|fuck|shit|abort|nazi|hitler|rape|rapist|nigg|n1gg|fag|retard|kkk|holocaust|isis|terroris|porn|pedo|incest|cum\b|sex|suicide|kill|shoot|slave|whore|cunt|jew/i;
 const presentable = (t) => !OFFENSIVE.test(`${t.symbol} ${t.name}`);
 
 function pickFive(seed, practice = false) {
@@ -504,7 +504,7 @@ $('#bag-example').addEventListener('click', async () => {
   // Prefer a token that finished its first day yesterday; it is already scored, so the answer is instant.
   const j = await loadRecent();
   const now = Date.now();
-  const pick = (j?.tokens || []).filter((t) => now - Date.parse(t.createdAt) < 48 * HOUR * 1000 && t.now?.liq > 5000).sort((a, b) => b.f.vol24 - a.f.vol24)[0];
+  const pick = (j?.tokens || []).filter((t) => now - Date.parse(t.createdAt) < 48 * HOUR * 1000 && t.now?.liq > 5000 && presentable(t)).sort((a, b) => b.f.vol24 - a.f.vol24)[0];
   const mint = pick?.mint || EXAMPLE;
   bag.addr.value = mint; checkBag(mint);
 });
