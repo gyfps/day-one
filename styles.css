@@ -316,3 +316,6 @@ input:focus-visible { outline-offset: 0; border-color: var(--accent); }
 .foot a { color: var(--ink); font-weight: 700; }
 
 .top-nav a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+.attrib { color: inherit; font-weight: 600; white-space: nowrap; }
+.bag-attrib { margin: 14px 0 0; }

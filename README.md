@@ -10,6 +10,7 @@ Underneath the game is a dataset of thousands of pump.fun graduations from CoinG
 - **Demo video (2 min):** [docs/demo.mp4](docs/demo.mp4)
 - **Track:** Consumer Apps, Long Tail hackathon (CoinGecko API × Superteam), 1–15 December 2026
 - Everything in this repository was written from 3 December 2026, during the hackathon window.
+- [Data provided by CoinGecko](https://www.coingecko.com/en/api)
 
 ![Day One: today's five tokens, face down](docs/home.png)
 
@@ -23,7 +24,7 @@ On a phone:
 
 ## Why
 
-Graduating from pump.fun feels like making it. It isn’t. Of the 3,262 graduations in the dataset, only 184 (6%) were still trading $1,000 a day at day 30 without having lost 90% of their first-day price. Most people learn this by losing money. Day One lets you learn it in two minutes a day, on real tokens, with the outcome hidden until you commit to a guess.
+Graduating from pump.fun feels like making it. It isn’t. Of the 3,581 graduations in the dataset, only 187 (5%) were still trading $1,000 a day at day 30 without having lost 90% of their first-day price. Most people learn this by losing money. Day One lets you learn it in two minutes a day, on real tokens, with the outcome hidden until you commit to a guess.
 
 It is built for people who are new to Solana’s long tail: no jargon on the cards, one question per token, and every number explained in a sentence.
 
@@ -73,38 +74,36 @@ Every screen that shows CoinGecko data carries “Data by CoinGecko API”.
 
 ## The data and the model
 
-**The cohort.** 3,262 pump.fun graduations: PumpSwap pools paired with SOL whose token is a pump.fun mint, sampled with the megafilter endpoint by pool age, up to 80 pools for each day of age between 35 and 95 days, dead pools included. Sampling by creation time rather than by volume or liquidity is what keeps the dead ones in; a sample of tokens that are still trading would say nothing about survival. The window starts at 35 days so that every token has a full 30 days of history, and the daily Action adds each new day as it ages in.
+**The cohort.** 3,581 pump.fun graduations: PumpSwap pools paired with SOL whose token is a pump.fun mint, sampled with the megafilter endpoint by pool age, up to 80 pools for each day of age between 35 and 95 days, dead pools included. Sampling by creation time rather than by volume or liquidity is what keeps the dead ones in; a sample of tokens that are still trading would say nothing about survival. The window starts at 35 days so that every token has a full 30 days of history, and the daily Action adds each new day as it ages in.
 
-**Alive at day 30** means the token’s main pool still averaged at least $1,000 of volume a day around day 30, and its price was no more than 90% below where it closed its first day. 184 of 3,262 (5.6%) pass.
+**Alive at day 30** means the token’s main pool still averaged at least $1,000 of volume a day around day 30, and its price was no more than 90% below where it closed its first day. 187 of 3,581 (5.2%) pass.
 
 **What day one says** (share still alive at day 30, from `data/stats.json`; buckets with at least 100 tokens):
 
 | Day-one signal | Worst bucket | Best bucket |
 |---|---|---|
-| Share of day-one volume in the first 2 hours | over 95%: **0.7%** (1,293 tokens) | 50% or less: **11.6%** (731 tokens) |
-| Close after 24h vs. its peak | 5% or less: **1.0%** (1,897 tokens) | 30–60%: **18.6%** (253 tokens) |
-| Hours with no trades | more than 10: **0.8%** (774 tokens) | none: **11.0%** (1,394 tokens) |
-| Market cap after 24h | $10k or less: **1.0%** (2,254 tokens) | $100k–$300k: **26.7%** (135 tokens) |
-| Social links | none: **4.6%** (544 tokens) | all three: **14.6%** (274 tokens) |
+| Share of day-one volume in the first 2 hours | over 95%: **0.6%** (1,433 tokens) | 50% or less: **10.9%** (778 tokens) |
+| Close after 24h vs. its peak | 5% or less: **1.0%** (2,085 tokens) | 30–60%: **17.7%** (265 tokens) |
+| Hours with no trades | more than 10: **0.7%** (865 tokens) | none: **10.2%** (1,529 tokens) |
+| Market cap after 24h | $10k or less: **1.0%** (2,491 tokens) | $100k–$300k: **25.9%** (139 tokens) |
+| Social links | none: **4.2%** (615 tokens) | all three: **13.9%** (287 tokens) |
 
-Two numbers worth sitting with: 1,897 of the 3,262 graduations (58%) closed their first day 95% or more below their peak, and 1,293 (40%) did over 95% of their first-day volume in the first two hours. Almost none of either group survived.
+Two numbers worth sitting with: 2,085 of the 3,581 graduations (58%) closed their first day 95% or more below their peak, and 1,433 (40%) did over 95% of their first-day volume in the first two hours. Almost none of either group survived.
 
 **The model** is a logistic regression on nine day-one signals (volume, early-volume share, peak, close vs. peak, close vs. open, volume fade, quiet hours, market cap, socials), standardised, with L2. It is evaluated honestly: trained on the oldest 75% of graduations and tested on the newest 25%, which it never saw.
 
-| Held-out test (816 newest tokens) | |
+| Held-out test (896 newest tokens) | |
 |---|---|
-| AUC | **0.83** |
-| Survival among the 10% it rates highest | **23%** (vs. 6% base rate) |
+| AUC | **0.81** |
+| Survival among the 10% it rates highest | **21%** (vs. 5% base rate) |
 
-It is also calibrated: split the test tokens into five equal groups by score, from least to most liked, and the share alive at day 30 was 0%, 1.2%, 1.8%, 7.4%, 18%, against predictions of 1.1%, 2.1%, 3.2%, 5.9%, 15%.
-
-![The model card in the app: share alive at day 30 by score group on the test set](docs/method.png)
+It is also calibrated: split the test tokens into five equal groups by score, from least to most liked, and the share alive at day 30 was 0%, 1.1%, 2.2%, 9.5%, 15%, against predictions of 1.0%, 2.0%, 3.0%, 5.6%, 14%.
 
 Accuracy is not the headline because “everything dies” is already right 94% of the time. What the model does well is ranking: a token it likes is about 4 times more likely to survive than average. In the game it is your opponent; in Yesterday’s graduates and Check your bag it gives the odds.
 
-**Recent graduations.** Every hour `scripts/recent.mjs` pages through the megafilter over pools 25 to 48 hours old, newest first, until it reaches one it has seen. Fresh PumpSwap pools arrive by the thousand each day and most are not pump.fun tokens; the latest run kept about 410 pump.fun graduations a day that traded at least $5k on day one. Each gets its day one read and scored, and today’s price refreshed, into `data/recent.json`.
+**Recent graduations.** Every hour `scripts/recent.mjs` pages through the megafilter over pools 25 to 48 hours old, newest first, until it reaches one it has seen. Fresh PumpSwap pools arrive by the thousand each day and most are not pump.fun tokens; the latest run kept about 340 pump.fun graduations a day that traded at least $5k on day one. Each gets its day one read and scored, and today’s price refreshed, into `data/recent.json`.
 
-Everything is in `data/`: `cohort.json` (every token with its 24 hourly candles, features and outcome), `model.json` (weights, scaling and the test metrics), `stats.json` (the base-rate tables) and `recent.json` (the last week of graduations, scored). The numbers in this README are from the build of 4 December 2026; the dataset grows every day.
+Everything is in `data/`: `cohort.json` (every token with its 24 hourly candles, features and outcome), `model.json` (weights, scaling and the test metrics), `stats.json` (the base-rate tables) and `recent.json` (the last week of graduations, scored). The numbers in this README are from the build of 6 December 2026; the dataset grows every day.
 
 ## Run it
 

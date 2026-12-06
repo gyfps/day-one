@@ -387,7 +387,7 @@ async function showFresh() {
   more.hidden = list.length <= SHOW; more.textContent = `Show all ${list.length}`;
   more.onclick = () => { draw(true); more.hidden = true; };
   const at = new Date(j.meta.builtAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
-  $('#fresh-note').textContent = `Odds from history, not advice. From the CoinGecko API, updated every hour (last at ${at} UTC).`;
+  $('#fresh-note').innerHTML = `Odds from history, not advice. <a class="attrib" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data provided by CoinGecko</a>, updated every hour (last at ${at} UTC).`;
   $('#fresh').hidden = false;
 }
 
@@ -465,7 +465,7 @@ function renderData() {
   }));
   renderMethod();
   const note = document.createElement('p'); note.className = 'rates-note';
-  note.textContent = 'Share of graduations still alive at day 30, by what they looked like on day one. The four signals that separate survivors most.';
+  note.innerHTML = 'Share of graduations still alive at day 30, by what they looked like on day one. The four signals that separate survivors most. <a class="attrib" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data provided by CoinGecko</a>.';
   $('#rates').prepend(note);
 }
 
