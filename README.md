@@ -123,7 +123,7 @@ node scripts/build.mjs        # Node 20+, no dependencies
 node --test test/*.test.mjs
 ```
 
-`node scripts/recent.mjs` adds the newest graduations to `data/recent.json`. The GitHub Action in `.github/workflows/build-data.yml` runs the build every day and the recent step every hour, with the key stored as a repository secret, and commits `data/`.
+`node scripts/recent.mjs` adds the newest graduations to `data/recent.json` and `data/index.json` (`BACKFILL_DAYS=30` fills the last 30 days on a first run). The GitHub Action in `.github/workflows/build-data.yml` runs the build every day and the recent step every hour, with the key stored as a repository secret, and commits `data/`.
 
 ## Files
 
@@ -137,7 +137,7 @@ node --test test/*.test.mjs
 | `scripts/build.mjs` | Incremental daily build of the cohort and the model |
 | `scripts/recent.mjs` | Recent graduations, scored, every hour |
 | `scripts/demo.py` | Records the demo video and the screenshots in `docs/` |
-| `data/` | `cohort.json`, `model.json`, `stats.json`, `recent.json` |
+| `data/` | `cohort.json`, `model.json`, `stats.json`, `recent.json`, `index.json` |
 | `test/` | Unit tests |
 
 ## Limits
