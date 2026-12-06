@@ -34,12 +34,16 @@ function rng(seed) { // mulberry32
 }
 function shuffle(arr, r) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
+// Some launches are named to shock. Day One never puts those in front of players.
+const OFFENSIVE = /abort|nazi|hitler|rape|rapist|nigg|n1gg|fag|retard|kkk|holocaust|isis|terroris|porn|pedo|incest|cum\b|sex|suicide|kill|shoot|slave|whore|cunt|jew/i;
+const presentable = (t) => !OFFENSIVE.test(`${t.symbol} ${t.name}`);
+
 function pickFive(seed, practice = false) {
   const r = rng(seed * 2654435761);
   // The dataset grows every day. A daily puzzle only draws from tokens that were already in it
   // before that day began, so everyone gets the same five all day, whenever the data rebuilds.
   const cutoff = practice ? Infinity : START + (seed - 1) * DAY * 1000 - 36 * DAY * 1000;
-  const pool = DATA.tokens.filter((t) => t.image && t.c?.length === 24 && t.f.vol24 >= 5000 && Date.parse(t.createdAt) <= cutoff);
+  const pool = DATA.tokens.filter((t) => presentable(t) && t.image && t.c?.length === 24 && t.f.vol24 >= 5000 && Date.parse(t.createdAt) <= cutoff);
   const alive = shuffle(pool.filter((t) => t.alive), r);
   const dead = shuffle(pool.filter((t) => !t.alive), r);
   // Real survival is rare, so daily sets are mixed on purpose: 1 to 3 survivors.
@@ -360,7 +364,7 @@ function showDone() {
 async function showFresh() {
   const j = await loadRecent();
   const now = Date.now();
-  const all = (j?.tokens || []).filter((t) => now - Date.parse(t.createdAt) < 48 * HOUR * 1000)
+  const all = (j?.tokens || []).filter((t) => now - Date.parse(t.createdAt) < 48 * HOUR * 1000 && presentable(t))
     .map((t) => ({ ...t, p: predict(t.f, MODEL), mult: t.now?.price && t.c[23] ? t.now.price / t.c[23] : null }));
   // A token already 90% below its day-one close has failed by Day One's own definition; don't rank it.
   const gone = all.filter((t) => t.mult !== null && t.mult < 0.1);
