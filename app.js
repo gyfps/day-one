@@ -600,6 +600,14 @@ async function readToken(mint) {
   return { ...out, status: age > 30 ? 'past' : 'young', f, p: predict(f, MODEL), liq: liqNow, mintAcc };
 }
 
+// One plain sentence for people who don't read odds every day.
+function verdict(p) {
+  if (p < 0.03) return 'In plain words: almost every token like this was dead within a month.';
+  if (p < 0.08) return 'In plain words: most tokens like this were dead within a month.';
+  if (p < 0.2) return 'In plain words: a better start than most, but most like it still died.';
+  return 'In plain words: one of the strongest starts. Even so, most tokens like it died.';
+}
+
 function renderBag(results) {
   bag.list.replaceChildren(...results.map((r) => {
     const n = bag.tpl.content.firstElementChild.cloneNode(true);
@@ -612,14 +620,14 @@ function renderBag(results) {
     if (r.status === 'too-new') { s.textContent = 'Graduated less than 24 hours ago. Its day one isn’t over yet; check back tomorrow.'; odds.remove(); return n; }
     const ageTxt = `Graduated ${Math.floor(r.age)} day${Math.floor(r.age) === 1 ? '' : 's'} ago`;
     if (r.status === 'past') s.textContent = `${ageTxt}, so it is already past day 30. On day one, the model would have given it ${pct(r.p)}. It has ${fmtUsd(r.liq)} of liquidity today.`;
-    else s.textContent = `${ageTxt}. Tokens that looked like this on their first day were alive at day 30 about ${pct(r.p)} of the time.`;
+    else s.textContent = `${ageTxt}. Tokens that looked like this on their first day were alive at day 30 about ${pct(r.p)} of the time. ${verdict(r.p)}`;
     odds.innerHTML = `${Math.round(r.p * 100)}%<small>alive at day 30</small>`;
     for (const x of reasons(r.f, MODEL, 2)) { const li = document.createElement('li'); li.textContent = baseRateSentence(x.key, r.f[x.key]); why.append(li); }
     if (r.mintAcc) {
       const li = document.createElement('li');
       li.textContent = r.mintAcc.mintAuthority || r.mintAcc.freezeAuthority
         ? `On Solana right now, its creator can still ${[r.mintAcc.mintAuthority && 'mint more', r.mintAcc.freezeAuthority && 'freeze your tokens'].filter(Boolean).join(' and ')}.`
-        : 'On Solana right now, mint and freeze authority are both revoked.';
+        : 'On Solana right now, its creator can no longer mint more of it or freeze your tokens.';
       why.append(li);
     }
     return n;
