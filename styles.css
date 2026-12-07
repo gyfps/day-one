@@ -37,7 +37,10 @@ a:hover { color: var(--accent); }
 main [id] { scroll-margin-top: 76px; }
 @media (max-width: 560px) { .top { position: static; } }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; text-decoration: none; letter-spacing: -0.01em; }
-.logo-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 18px; font-weight: 800; }
+.stamp-logo {
+  display: inline-block; transform: rotate(-6deg); border: 3px solid var(--ink); border-radius: 7px; padding: 3px 10px 1px;
+  color: var(--ink); font-weight: 800; font-size: 20px; line-height: 1.1; letter-spacing: .06em; font-variation-settings: 'opsz' 96, 'wdth' 75;
+}
 .top-nav { display: flex; gap: 20px; font-size: 15px; }
 .top-nav a { text-decoration: none; color: var(--ink-2); }
 .top-nav a:hover { color: var(--ink); }

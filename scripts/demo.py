@@ -39,6 +39,8 @@ TITLE_JS = """
   el.innerHTML = '<div style="font-weight:800;font-size:72px;line-height:1;letter-spacing:-0.03em;max-width:1000px"></div>' +
     '<div style="margin-top:24px;font-size:28px;color:#5A5274;max-width:900px"></div>';
   el.children[0].textContent = big; el.children[1].textContent = small || '';
+  if (big === 'DAY ONE') el.children[0].style.cssText = 'font-weight:800;font-size:88px;line-height:1.05;letter-spacing:.06em;' +
+    'border:8px solid #1B1530;border-radius:16px;padding:10px 30px 4px;transform:rotate(-6deg);font-variation-settings:"opsz" 96,"wdth" 75';
 }
 """
 
@@ -161,7 +163,7 @@ async def main():
         await wait(5000)
         await shot('method.png', '.method')
         await cap(None)
-        await title('Day One', 'Play it at gyfps.github.io/day-one. Data by CoinGecko API. Built on Solana.')
+        await title('DAY ONE', 'Play it at gyfps.github.io/day-one. Data provided by CoinGecko. Built on Solana.')
         await wait(4500)
 
         video = page.video
