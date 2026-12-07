@@ -41,6 +41,7 @@ TITLE_JS = """
   el.children[0].textContent = big; el.children[1].textContent = small || '';
   if (big === 'DAY ONE') el.children[0].style.cssText = 'font-weight:800;font-size:88px;line-height:1.05;letter-spacing:.06em;' +
     'border:8px solid #1B1530;border-radius:16px;padding:10px 30px 4px;transform:rotate(-6deg);font-variation-settings:"opsz" 96,"wdth" 75';
+  if (big === 'DAY ONE') el.children[1].style.marginTop = '56px';
 }
 """
 
