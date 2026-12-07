@@ -7,7 +7,7 @@ Day One is a daily game. Each day it shows you five real Solana tokens exactly a
 Underneath the game is a dataset of thousands of pump.fun graduations from CoinGecko’s onchain data, dead ones included, rebuilt daily, and a small model trained on it. The same model scores **Yesterday’s graduates**, every token that has just finished its first day, and powers **Check your bag**: paste a wallet and Day One reads the first day of every recent pump.fun token in it and tells you how tokens like it turned out.
 
 - **Live app:** https://gyfps.github.io/day-one/
-- **Demo video (2 min):** [docs/demo.mp4](docs/demo.mp4)
+- **Demo video (2 min):** [on X](https://x.com/edklwdjagio/status/2130079316884984020) (also in [docs/demo.mp4](docs/demo.mp4))
 - **Track:** Consumer Apps, Long Tail hackathon (CoinGecko API × Superteam), 1–15 December 2026
 - Everything in this repository was written from 3 December 2026, during the hackathon window.
 - [Data provided by CoinGecko](https://www.coingecko.com/en/api)
