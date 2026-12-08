@@ -1,0 +1,27 @@
+name: Probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          K: ${{ secrets.COINGECKO_API_KEY }}
+        run: |
+          node -e '
+          const H = { "x-cg-pro-api-key": process.env.K };
+          const g = async (p) => { const r = await fetch("https://pro-api.coingecko.com/api/v3" + p, { headers: H }); const t = await r.text(); try { return [r.status, JSON.parse(t)]; } catch { return [r.status, t.slice(0,300)]; } };
+          const rpc = async (m, p) => (await (await fetch("https://solana-rpc.publicnode.com", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }) })).json()).result;
+          (async () => {
+            const sigs = await rpc("getSignaturesForAddress", ["SKRskrmtL83pcL4YqLWt6iPefDqwXQWHSw9S9vz94BZ", { limit: 8 }]);
+            const wallets = [];
+            for (const s of sigs || []) { const tx = await rpc("getTransaction", [s.signature, { maxSupportedTransactionVersion: 0, encoding: "json" }]); const k = tx?.transaction?.message?.accountKeys?.[0]; if (k && !wallets.includes(k)) wallets.push(k); }
+            console.log("WALLETS", wallets.join(" "));
+            const w = wallets[0];
+            for (const p of [`/onchain/wallets/${w}/token_transfers?networks=solana&per_page=20`, `/onchain/wallets/${w}/transfers?networks=solana`, `/onchain/wallets/${w}/token_balances?networks=solana`, `/onchain/wallets/${w}/balances?networks=solana`, `/onchain/wallets/${w}/pnl?networks=solana&per_page=5`, `/onchain/wallets/${w}/trades?networks=solana&per_page=5`]) {
+              const [st, j] = await g(p); console.log("\n==", p.replace(w, "W"), st, JSON.stringify(j).slice(0, 1800));
+            }
+            const [s2, skr] = await g("/coins/solana-mobile?localization=false&tickers=false&community_data=false&developer_data=false");
+            console.log("\nSKR", s2, skr?.id, skr?.symbol, skr?.market_data?.current_price?.usd, JSON.stringify(skr?.platforms||{}).slice(0,200));
+            const [s3, srch] = await g("/search?query=SKR");
+            console.log("SEARCH", s3, JSON.stringify((srch.coins||[]).slice(0,5).map(c=>[c.id,c.symbol,c.name])));
+          })();'
