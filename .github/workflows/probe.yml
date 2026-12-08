@@ -1,0 +1,25 @@
+name: Probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          K: ${{ secrets.COINGECKO_API_KEY }}
+        run: |
+          node -e '
+          const H = { "x-cg-pro-api-key": process.env.K };
+          const g = async (p) => { const r = await fetch("https://pro-api.coingecko.com/api/v3" + p, { headers: H }); const t = await r.text(); try { return JSON.parse(t); } catch { return t.slice(0,300); } };
+          (async () => {
+            const iss = await g("/rwas/issuers/xstocks");
+            console.log("ISSUER keys", Object.keys(iss||{}).join(","));
+            console.log(JSON.stringify(iss).slice(0, 2500));
+            const mk = await g("/rwas/markets?issuer=xstocks&per_page=250");
+            console.log("MARKETS", Array.isArray(mk) ? mk.length : JSON.stringify(mk).slice(0,500));
+            if (Array.isArray(mk)) { console.log(JSON.stringify(mk[0]).slice(0,1500)); console.log(mk.map(x => x.symbol + ":" + (x.name||"")).join(" | ").slice(0,3000)); }
+            const cat = await g("/coins/markets?vs_currency=usd&category=xstocks-ecosystem&per_page=250");
+            console.log("CAT", Array.isArray(cat) ? cat.length : JSON.stringify(cat).slice(0,300));
+            if (Array.isArray(cat)) console.log(cat.slice(0,80).map(c => c.symbol + "=" + c.current_price).join(" "));
+            const ko = await g("/coins/coca-cola-xstock");
+            console.log("KO platforms", JSON.stringify(ko.platforms||ko).slice(0,600));
+          })();'
