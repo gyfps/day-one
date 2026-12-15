@@ -89,6 +89,8 @@ Every screen that shows CoinGecko data carries “Data by CoinGecko API”.
 
 ## The data and the model
 
+*The tables in this section are from the build of 8 December 2026 (3,790 graduations). The daily build keeps adding tokens as they turn 35 days old: the build of 14 December has 5,137, of which 219 (4.3%) were alive at day 30, and the live page always shows the latest.*
+
 **The cohort.** 3,790 pump.fun graduations: PumpSwap pools paired with SOL whose token is a pump.fun mint, sampled with the megafilter endpoint by pool age, up to 80 pools for each day of age between 35 and 95 days, dead pools included. Sampling by creation time rather than by volume or liquidity is what keeps the dead ones in; a sample of tokens that are still trading would say nothing about survival. The window starts at 35 days so that every token has a full 30 days of history, and the daily Action adds each new day as it ages in.
 
 **Alive at day 30** means the token’s main pool still averaged at least $1,000 of volume a day around day 30, and its price was no more than 90% below where it closed its first day. 190 of 3,790 (5.0%) pass.
