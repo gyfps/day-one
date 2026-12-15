@@ -12,6 +12,21 @@ Underneath the game is a dataset of thousands of pump.fun graduations from CoinG
 - Everything in this repository was written from 3 December 2026, during the hackathon window.
 - [Data provided by CoinGecko](https://www.coingecko.com/en/api)
 
+## For judges: 60 seconds
+
+1. Open https://gyfps.github.io/day-one/ and press **Play today’s five**. Five real pump.fun graduations, the same for everyone today, each shown exactly as its first 24 hours looked.
+2. Guess one (**L** / **D** on a keyboard). The card is stamped with what really happened, today’s price live from CoinGecko, the model’s odds and the signals that mattered, each with its base rate.
+3. Scroll to **Yesterday’s graduates**: every token that finished its first day in the last 24 hours, scored by the same model, rebuilt every hour.
+4. In **Check your bag** press **try a recent graduate** (or paste any wallet) to score real holdings.
+
+| Criterion | In Day One |
+|---|---|
+| Usefulness | Teaches the one fact that loses newcomers money on Solana’s long tail: of 5,137 pump.fun graduations in the dataset (14 Dec 2026), only 219 (4.3%) were still alive at day 30. Two minutes a day, no jargon, one question per token, and the same model then scores the tokens you actually hold. |
+| CoinGecko data at work | Every number comes from CoinGecko’s onchain API: the Analyst-only megafilter samples pools by age, dead ones included (no survivor bias); hourly and daily OHLCV give day one and day 30; token info gives socials and authorities; live prices on every reveal. |
+| Execution | Live, static, keyless page; the dataset rebuilds daily and Yesterday’s graduates hourly in GitHub Actions. The model is tested on held-out tokens: AUC 0.79, and its top tenth survived at 19%, 4.5 times the base rate. |
+| Solana integration | Every token is a Solana SPL token in a PumpSwap pool; mint and freeze authority read from the chain; scores signed as a Memo from your own wallet and the daily board rebuilt from the chain, with no server. |
+| Design and demo | One card at a time, readable on a phone, keyboard shortcuts, shareable result grid; 2-minute demo linked above. |
+
 ![Day One: today's five tokens, face down](docs/home.png)
 
 | The reveal | Your five, and the board on Solana |
@@ -24,7 +39,7 @@ On a phone:
 
 ## Why
 
-Graduating from pump.fun feels like making it. It isn’t. Of the 3,790 graduations in the dataset, only 190 (5%) were still trading $1,000 a day at day 30 without having lost 90% of their first-day price. Most people learn this by losing money. Day One lets you learn it in two minutes a day, on real tokens, with the outcome hidden until you commit to a guess.
+Graduating from pump.fun feels like making it. It isn’t. Of the 5,137 graduations in the dataset (build of 14 December 2026), only 219 (4.3%) were still trading $1,000 a day at day 30 without having lost 90% of their first-day price. Most people learn this by losing money. Day One lets you learn it in two minutes a day, on real tokens, with the outcome hidden until you commit to a guess.
 
 It is built for people who are new to Solana’s long tail: no jargon on the cards, one question per token, and every number explained in a sentence.
 
